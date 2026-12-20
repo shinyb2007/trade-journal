@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
   AlertCircle,
-  ArrowUpRight,
   CandlestickChart,
   CheckCircle2,
   Loader2,
@@ -79,25 +78,22 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-terminal-canvas flex items-center justify-center p-4 sm:p-6 lg:p-10">
+    <div className="min-h-screen bg-terminal-canvas flex items-center justify-center px-4 py-8 sm:px-6 sm:py-10 lg:p-10">
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Panel: Floating Bento Auth Card */}
         <div className="lg:col-span-6 flex flex-col justify-center">
           <div className="bento-card rounded-3xl p-6 sm:p-8 lg:p-10 shadow-2xl shadow-black/60">
-            {/* Glowing Acid-Lime Candlestick-Play Logo Mark */}
+            {/* Brand Header */}
             <div className="flex items-center gap-3.5 mb-7">
-              <div className="relative h-12 w-12 rounded-2xl bg-[#C8F135] text-[#0B0D0E] flex items-center justify-center shadow-[0_0_28px_rgba(200,241,53,0.35)]">
+              <div className="relative h-12 w-12 rounded-2xl bg-[#C8F135] text-[#0B0D0E] flex items-center justify-center shadow-[0_0_28px_rgba(200,241,53,0.35)] shrink-0">
                 <CandlestickChart className="h-6 w-6 stroke-[2.2]" />
                 <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-[#0D0F12] border border-white/15 flex items-center justify-center text-[#C8F135]">
                   <Play className="h-2.5 w-2.5 fill-current ml-0.5" />
                 </span>
               </div>
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[11px] font-medium text-[#C8F135]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#C8F135] animate-pulse" />
-                  TERMINAL v2
-                </span>
-                <p className="text-xs text-slate-400 mt-1">AI-vision chart execution journal</p>
+                <p className="text-base font-bold tracking-tight text-slate-100">Trade Journal</p>
+                <p className="text-xs text-slate-400 mt-0.5">Chart capture &amp; execution log</p>
               </div>
             </div>
 
@@ -105,8 +101,8 @@ export function AuthScreen() {
               Capture charts.{' '}
               <span className="text-[#C8F135]">Track your edge.</span>
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
-              Drop a TradingView screenshot, extract levels in seconds, and log every R:R.
+            <p className="mt-2.5 text-sm text-slate-400 leading-relaxed">
+              Upload a TradingView screenshot to extract levels, R:R, and dates automatically.
             </p>
 
             {!isSupabaseConfigured && (
@@ -160,9 +156,7 @@ export function AuthScreen() {
             {/* Clean Divider */}
             <div className="relative my-6 flex items-center">
               <div className="flex-grow border-t border-white/10" />
-              <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-widest text-slate-500">
-                or enter manually
-              </span>
+              <span className="mx-3 shrink-0 text-xs font-medium text-slate-500">or</span>
               <div className="flex-grow border-t border-white/10" />
             </div>
 
@@ -214,7 +208,7 @@ export function AuthScreen() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="trader@terminal.io"
+                    placeholder="you@example.com"
                     className="w-full rounded-2xl border border-white/10 bg-[#0D0F12] pl-10 pr-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-[#C8F135]/70 focus:outline-none focus:ring-2 focus:ring-[#C8F135]/20"
                   />
                 </div>
@@ -260,8 +254,7 @@ export function AuthScreen() {
                 className="w-full rounded-2xl bg-[#C8F135] hover:bg-[#d5f754] disabled:opacity-60 disabled:cursor-not-allowed text-[#0B0D0E] font-bold text-sm py-3 transition-all shadow-[0_0_24px_rgba(200,241,53,0.2)] flex items-center justify-center gap-2"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{mode === 'signin' ? 'Access Terminal' : 'Create Terminal'}</span>
-                {!loading && <ArrowUpRight className="h-4 w-4 stroke-[2.5]" />}
+                <span>{mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
               </button>
             </form>
           </div>
@@ -278,8 +271,8 @@ export function AuthScreen() {
           {/* Top Floating Micro-Pills */}
           <div className="relative z-10 flex items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#C8F135] text-[#0B0D0E] px-3.5 py-1.5 text-xs font-bold shadow-[0_0_20px_rgba(200,241,53,0.25)] animate-float-pill">
-              <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.5]" />
-              <span className="font-mono tabular-nums">+15.4% Win Streak</span>
+              <CandlestickChart className="h-3.5 w-3.5 stroke-[2.5]" />
+              <span>Chart Capture</span>
             </div>
 
             <div
@@ -287,7 +280,7 @@ export function AuthScreen() {
               style={{ animationDelay: '0.8s' }}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>AI Vision</span>
+              <span>Level Extraction</span>
             </div>
           </div>
 
@@ -375,16 +368,16 @@ export function AuthScreen() {
           {/* Bottom Floating Micro-Pill & Caption */}
           <div className="relative z-10 flex items-center justify-between gap-4 pt-4 border-t border-white/5">
             <div>
-              <p className="text-xs font-semibold text-slate-200">Instant Setup Extraction</p>
+              <p className="text-xs font-semibold text-slate-200">Structured Setup Log</p>
               <p className="text-xs text-slate-500 mt-0.5">
-                SHA-256 deduplicated screenshots · RLS protected
+                SHA-256 deduplicated screenshots · Private per account
               </p>
             </div>
             <div
-              className="inline-flex items-center gap-2 rounded-full bg-[#0D0F12] border border-[#C8F135]/40 px-3.5 py-1.5 text-xs font-bold text-[#C8F135] font-mono tabular-nums animate-float-pill"
+              className="inline-flex items-center gap-2 rounded-full bg-[#0D0F12] border border-[#C8F135]/40 px-3.5 py-1.5 text-xs font-semibold text-[#C8F135] font-mono animate-float-pill"
               style={{ animationDelay: '1.4s' }}
             >
-              3.2x R:R
+              Entry · SL · TP
             </div>
           </div>
         </div>

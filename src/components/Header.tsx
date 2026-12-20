@@ -46,7 +46,7 @@ export function SidebarRail({
         {/* Brand Logo Mark */}
         <div className="flex flex-col items-center gap-5 w-full">
           <div
-            title="Trade Journal Terminal"
+            title="Trade Journal"
             className="relative h-11 w-11 rounded-2xl bg-[#C8F135] text-[#0B0D0E] flex items-center justify-center shadow-[0_0_24px_rgba(200,241,53,0.3)]"
           >
             <CandlestickChart className="h-5 w-5 stroke-[2.2]" />
@@ -204,14 +204,9 @@ export function TopBentoHeader({
   return (
     <div className="bento-card rounded-3xl px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-50">
-            Trading Terminal
-          </h1>
-          <span className="rounded-full bg-[#C8F135]/15 border border-[#C8F135]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#C8F135]">
-            LIVE
-          </span>
-        </div>
+        <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-50">
+          Dashboard
+        </h1>
         {userEmail && <p className="text-xs text-slate-400 mt-0.5 truncate">{userEmail}</p>}
       </div>
 

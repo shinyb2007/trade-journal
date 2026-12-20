@@ -217,10 +217,10 @@ export function UploadScreenshotModal({
             </div>
             <div>
               <h2 id="upload-modal-title" className="text-base font-bold text-slate-100">
-                Chart Scanner
+                Upload Screenshot
               </h2>
               <p className="text-xs text-slate-400">
-                SHA-256 hash &amp; 1024px downscale before AI extraction
+                SHA-256 hash &amp; 1024px downscale before extraction
               </p>
             </div>
           </div>
@@ -299,7 +299,7 @@ export function UploadScreenshotModal({
                 {analyzing ? (
                   <div className="inline-flex items-center gap-2 rounded-full bg-[#C8F135]/15 border border-[#C8F135]/30 px-4 py-1.5 text-xs font-semibold text-[#C8F135] animate-pulse">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>Scanning Image Hash &amp; Extracting Prices...</span>
+                    <span>Analyzing screenshot...</span>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">

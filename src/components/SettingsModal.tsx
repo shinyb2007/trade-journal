@@ -54,7 +54,7 @@ export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalPr
               <KeyRound className="h-4 w-4" />
             </div>
             <h2 id="settings-modal-title" className="text-base font-bold text-slate-100">
-              Terminal Settings
+              Settings
             </h2>
           </div>
           <button
