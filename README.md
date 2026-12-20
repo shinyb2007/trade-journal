@@ -127,7 +127,7 @@ npm run build
 ## Authors & Contributors
 
 - **Shreeya Routray** ([@shinyb2007](https://github.com/shinyb2007)) — Lead Developer *(this implementation)*
-- **Biswa** ([@biswa4012](https://github.com/biswa4012)) — Co-creator, Contributor & Trader *(workflow, real-world chart testing & feedback)*
+- **Biswajit Paikaray** ([@biswa4012](https://github.com/biswa4012)) — Co-creator, Contributor & Trader *(workflow, real-world chart testing & feedback)*
 
 ---
 
