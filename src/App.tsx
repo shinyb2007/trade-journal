@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase';
 import { getStoredGeminiKey } from './lib/storage';
 import type { Trade } from './types/trade';
 import { AuthScreen } from './components/AuthScreen';
-import { Header } from './components/Header';
+import { SidebarRail, TopBentoHeader, type NavSection } from './components/Header';
 import { SummaryCards } from './components/SummaryCards';
 import { TradesTable } from './components/TradesTable';
 import { UploadScreenshotModal } from './components/UploadScreenshotModal';
@@ -20,6 +20,7 @@ export default function App() {
   const [tradesLoading, setTradesLoading] = useState(false);
   const [tradesError, setTradesError] = useState<string | null>(null);
 
+  const [activeNav, setActiveNav] = useState<NavSection>('journal');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
@@ -84,10 +85,16 @@ export default function App() {
     setTrades((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
   }
 
+  function handleSelectNav(nav: NavSection) {
+    setActiveNav(nav);
+    const targetId = nav === 'analytics' ? 'analytics-section' : 'journal-section';
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <Loader2 className="h-7 w-7 text-emerald-400 animate-spin" />
+      <div className="min-h-screen bg-terminal-canvas flex items-center justify-center">
+        <Loader2 className="h-7 w-7 text-[#C8F135] animate-spin" />
       </div>
     );
   }
@@ -97,27 +104,36 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <Header
+    <div className="min-h-screen bg-terminal-canvas text-slate-100">
+      <SidebarRail
         userEmail={session.user.email}
         hasCustomGeminiKey={hasCustomGeminiKey}
+        activeNav={activeNav}
+        onSelectNav={handleSelectNav}
         onOpenUpload={() => setUploadOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onSignOut={handleSignOut}
       />
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        <SummaryCards trades={trades} />
+      <div className="lg:pl-28">
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+          <TopBentoHeader
+            userEmail={session.user.email}
+            onOpenUpload={() => setUploadOpen(true)}
+          />
 
-        <TradesTable
-          trades={trades}
-          loading={tradesLoading}
-          error={tradesError}
-          onSelectTrade={(trade) => setSelectedTrade(trade)}
-          onRefresh={() => void fetchTrades()}
-          onOpenUpload={() => setUploadOpen(true)}
-        />
-      </main>
+          <SummaryCards trades={trades} onOpenUpload={() => setUploadOpen(true)} />
+
+          <TradesTable
+            trades={trades}
+            loading={tradesLoading}
+            error={tradesError}
+            onSelectTrade={(trade) => setSelectedTrade(trade)}
+            onRefresh={() => void fetchTrades()}
+            onOpenUpload={() => setUploadOpen(true)}
+          />
+        </main>
+      </div>
 
       <UploadScreenshotModal
         isOpen={uploadOpen}
