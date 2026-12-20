@@ -7,6 +7,7 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -42,6 +43,28 @@ export function AuthScreen() {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setError(null);
+    setMessage(null);
+
+    if (!isSupabaseConfigured) {
+      setError('Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local first.');
+      return;
+    }
+
+    setOauthLoading(true);
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (oauthError) throw oauthError;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+      setOauthLoading(false);
     }
   }
 
@@ -108,6 +131,47 @@ export function AuthScreen() {
             </button>
           </div>
 
+          {/* Google OAuth */}
+          <button
+            type="button"
+            disabled={loading || oauthLoading}
+            onClick={handleGoogleSignIn}
+            className="w-full rounded-xl border border-slate-700/80 bg-slate-950 hover:bg-slate-800/80 disabled:opacity-60 disabled:cursor-not-allowed text-slate-100 font-medium text-sm py-2.5 px-4 transition-colors flex items-center justify-center gap-2.5"
+          >
+            {oauthLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin text-slate-300" />
+            ) : (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.04v3.14C3.05 21.15 7.21 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.03 14.02A7.2 7.2 0 0 1 4.65 12c0-.7.13-1.38.38-2.02V6.84H1.04A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.04 5.16l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.79 0 3.4.62 4.67 1.82l3.5-3.5C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.85 1.04 6.84l3.99 3.14c.98-2.94 3.73-5.23 6.97-5.23Z"
+                />
+              </svg>
+            )}
+            <span>Continue with Google</span>
+          </button>
+
+          {/* Divider */}
+          <div className="relative my-5 flex items-center">
+            <div className="flex-grow border-t border-slate-800" />
+            <span className="mx-3 shrink-0 text-xs uppercase tracking-wider text-slate-500">
+              or
+            </span>
+            <div className="flex-grow border-t border-slate-800" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="auth-email" className="block text-xs font-medium text-slate-300 mb-1.5">
@@ -164,7 +228,7 @@ export function AuthScreen() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || oauthLoading}
               className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-semibold text-sm py-2.5 transition-colors flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
