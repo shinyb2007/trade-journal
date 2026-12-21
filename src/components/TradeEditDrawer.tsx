@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { AlertTriangle, Loader2, Plus, Save, X } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus, Save, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   STATUS_OPTIONS,
@@ -10,6 +10,17 @@ import {
   getStatusBadgeClasses,
 } from '../lib/format';
 import type { Trade, TradeStatus } from '../types/trade';
+
+const MISTAKE_PRESETS = [
+  'FOMO',
+  'Overtrading',
+  'Moved SL',
+  'Early Exit',
+  'Late Entry',
+  'No Plan',
+  'Revenge Trade',
+  'Bad Sizing',
+] as const;
 
 interface TradeEditDrawerProps {
   trade: Trade | null;
@@ -23,6 +34,9 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState('');
   const [notes, setNotes] = useState('');
+  const [mistakeTags, setMistakeTags] = useState<string[]>([]);
+  const [mistakeNotes, setMistakeNotes] = useState('');
+  const [whatWentWell, setWhatWentWell] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +48,9 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
       setTags(Array.isArray(trade.tags) ? trade.tags : []);
       setTagDraft('');
       setNotes(trade.notes ?? '');
+      setMistakeTags(Array.isArray(trade.mistake_tags) ? trade.mistake_tags : []);
+      setMistakeNotes(trade.mistake_notes ?? '');
+      setWhatWentWell(trade.what_went_well ?? '');
       setError(null);
     }
   }, [trade]);
@@ -56,6 +73,12 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
     } else if (e.key === 'Backspace' && !tagDraft && tags.length > 0) {
       setTags((prev) => prev.slice(0, -1));
     }
+  }
+
+  function toggleMistakeTag(tag: string) {
+    setMistakeTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -87,6 +110,9 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
           pnl: parsedPnl,
           tags: finalTags,
           notes: notes.trim() ? notes : null,
+          mistake_tags: mistakeTags,
+          mistake_notes: mistakeNotes.trim() ? mistakeNotes : null,
+          what_went_well: whatWentWell.trim() ? whatWentWell : null,
         })
         .eq('id', trade.id)
         .select()
@@ -182,7 +208,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
 
             <hr className="border-white/5" />
 
-            {/* Editable fields matching RLS update grant */}
+            {/* Outcome & PnL */}
             <div className="space-y-5">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-2.5">
@@ -223,7 +249,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
 
               <div>
                 <label htmlFor="trade-tags" className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Tags
+                  Setup Tags
                 </label>
                 <div className="rounded-2xl border border-white/10 bg-[#0D0F12] p-2.5 flex flex-wrap items-center gap-1.5 focus-within:border-[#C8F135]/70 focus-within:ring-2 focus-within:ring-[#C8F135]/20">
                   {tags.map((tag) => (
@@ -265,15 +291,87 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
 
               <div>
                 <label htmlFor="trade-notes" className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Notes
+                  General Notes
                 </label>
                 <textarea
                   id="trade-notes"
-                  rows={4}
+                  rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Setup rationale, execution mistakes, market context..."
+                  placeholder="Market context, higher timeframe bias, catalysts..."
                   className="w-full rounded-2xl border border-white/10 bg-[#0D0F12] px-4 py-3 text-sm text-slate-100 placeholder:text-slate-600 focus:border-[#C8F135]/70 focus:outline-none focus:ring-2 focus:ring-[#C8F135]/20 resize-y"
+                />
+              </div>
+            </div>
+
+            <hr className="border-white/5" />
+
+            {/* Trading Psychology: Mistakes & What Went Well */}
+            <div className="space-y-5">
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <label className="text-xs font-semibold text-rose-300">
+                    Mistakes
+                  </label>
+                  {mistakeTags.length > 0 && (
+                    <span className="text-[11px] font-mono text-rose-400">
+                      {mistakeTags.length} selected
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {MISTAKE_PRESETS.map((tag) => {
+                    const active = mistakeTags.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleMistakeTag(tag)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
+                          active
+                            ? 'border-rose-500/60 bg-rose-500/20 text-rose-200 shadow-[0_0_12px_rgba(244,63,94,0.18)]'
+                            : 'border-white/10 bg-[#0D0F12] text-slate-400 hover:text-slate-200 hover:border-white/20'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="trade-mistake-notes"
+                  className="block text-xs font-semibold text-slate-300 mb-1.5"
+                >
+                  Mistake Notes
+                </label>
+                <textarea
+                  id="trade-mistake-notes"
+                  rows={2}
+                  value={mistakeNotes}
+                  onChange={(e) => setMistakeNotes(e.target.value)}
+                  placeholder="What triggered the mistake? How to avoid it next time..."
+                  className="w-full rounded-2xl border border-white/10 bg-[#0D0F12] px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-rose-500/50 focus:outline-none focus:ring-2 focus:ring-rose-500/15 resize-y"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="trade-went-well"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-[#C8F135] mb-1.5"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>What Went Well</span>
+                </label>
+                <textarea
+                  id="trade-went-well"
+                  rows={2}
+                  value={whatWentWell}
+                  onChange={(e) => setWhatWentWell(e.target.value)}
+                  placeholder="Waited for confirmation, respected stop loss, scaled cleanly..."
+                  className="w-full rounded-2xl border border-white/10 bg-[#0D0F12] px-4 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-[#C8F135]/70 focus:outline-none focus:ring-2 focus:ring-[#C8F135]/20 resize-y"
                 />
               </div>
             </div>

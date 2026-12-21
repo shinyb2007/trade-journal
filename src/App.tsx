@@ -7,6 +7,7 @@ import type { Trade } from './types/trade';
 import { AuthScreen } from './components/AuthScreen';
 import { SidebarRail, TopBentoHeader, type NavSection } from './components/Header';
 import { SummaryCards } from './components/SummaryCards';
+import { AnalyticsSection } from './components/AnalyticsSection';
 import { TradesTable } from './components/TradesTable';
 import { UploadScreenshotModal } from './components/UploadScreenshotModal';
 import { TradeEditDrawer } from './components/TradeEditDrawer';
@@ -123,6 +124,11 @@ export default function App() {
           />
 
           <SummaryCards trades={trades} onOpenUpload={() => setUploadOpen(true)} />
+
+          <AnalyticsSection
+            trades={trades}
+            onSelectTrade={(trade) => setSelectedTrade(trade)}
+          />
 
           <TradesTable
             trades={trades}

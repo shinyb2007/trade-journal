@@ -31,10 +31,7 @@ export function SummaryCards({ trades, onOpenUpload }: SummaryCardsProps) {
   const isNegativePnl = totalPnl !== null && totalPnl < 0;
 
   return (
-    <section
-      id="analytics-section"
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-4"
-    >
+    <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-4">
       {/* Card 1 (Acid Lime Hero Card): Win Rate % */}
       <div className="xl:col-span-4 rounded-3xl bg-[#C8F135] text-[#0B0D0E] p-6 flex flex-col justify-between shadow-[0_12px_40px_rgba(200,241,53,0.12)]">
         <div className="flex items-center justify-between">

@@ -20,6 +20,9 @@ export interface Trade extends ExtractedTradeFields {
   pnl: number | null;
   tags: string[] | null;
   notes: string | null;
+  mistake_tags: string[] | null;
+  mistake_notes: string | null;
+  what_went_well: string | null;
   image_hash?: string | null;
   needs_review?: boolean | null;
   review_reasons?: string[] | null;
@@ -30,6 +33,9 @@ export interface TradeUpdatePayload {
   pnl: number | null;
   tags: string[];
   notes: string | null;
+  mistake_tags: string[];
+  mistake_notes: string | null;
+  what_went_well: string | null;
 }
 
 export interface NormalizedAnalyzeResult {
