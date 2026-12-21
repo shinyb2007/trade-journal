@@ -104,7 +104,7 @@ Set the required secrets in your Supabase project for the `analyze-trade` Edge F
 ```bash
 supabase secrets set GEMINI_API_KEY=your-gemini-api-key
 supabase secrets set GEMINI_MODEL_LITE=gemini-3.5-flash-lite
-supabase secrets set GEMINI_MODEL_FLASH=gemini-2.5-flash
+supabase secrets set GEMINI_MODEL_FLASH=gemini-3.5-flash
 ```
 
 **Database Schema Note (`public.trades`)**:
