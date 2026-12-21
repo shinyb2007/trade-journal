@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase';
 import { getStoredGeminiKey } from './lib/storage';
 import type { Trade } from './types/trade';
 import { AuthScreen } from './components/AuthScreen';
-import { SidebarRail, TopBentoHeader, type NavSection } from './components/Header';
+import { LeftIconRail, TopToolbar, type NavSection } from './components/Header';
 import { SummaryCards } from './components/SummaryCards';
 import { AnalyticsSection } from './components/AnalyticsSection';
 import { TradesTable } from './components/TradesTable';
@@ -94,8 +94,8 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-terminal-canvas flex items-center justify-center">
-        <Loader2 className="h-7 w-7 text-[#C8F135] animate-spin" />
+      <div className="min-h-screen bg-[#F0F3FA] flex items-center justify-center">
+        <Loader2 className="h-6 w-6 text-[#2962FF] animate-spin" />
       </div>
     );
   }
@@ -105,8 +105,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-terminal-canvas text-slate-100">
-      <SidebarRail
+    <div className="min-h-screen bg-[#F0F3FA] text-[#131722]">
+      <TopToolbar
         userEmail={session.user.email}
         hasCustomGeminiKey={hasCustomGeminiKey}
         activeNav={activeNav}
@@ -116,14 +116,17 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      <div className="lg:pl-28">
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-          <TopBentoHeader
-            userEmail={session.user.email}
-            onOpenUpload={() => setUploadOpen(true)}
-          />
+      <LeftIconRail
+        hasCustomGeminiKey={hasCustomGeminiKey}
+        activeNav={activeNav}
+        onSelectNav={handleSelectNav}
+        onOpenUpload={() => setUploadOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
-          <SummaryCards trades={trades} onOpenUpload={() => setUploadOpen(true)} />
+      <div className="lg:pl-11">
+        <main className="mx-auto max-w-[1440px] p-3 sm:p-4 space-y-3">
+          <SummaryCards trades={trades} />
 
           <AnalyticsSection
             trades={trades}

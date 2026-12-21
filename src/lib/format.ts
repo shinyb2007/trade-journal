@@ -52,16 +52,16 @@ export const STATUS_OPTIONS: { value: TradeStatus; label: string }[] = [
 export function getStatusBadgeClasses(status: TradeStatus | string | null | undefined): string {
   switch (status) {
     case 'win':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return 'bg-[#E6F5F2] text-[#089981] border-[#089981]/20';
     case 'loss':
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return 'bg-[#FDECEF] text-[#F23645] border-[#F23645]/20';
     case 'open':
-      return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      return 'bg-[#E3ECFF] text-[#2962FF] border-[#2962FF]/20';
     case 'breakeven':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-[#FEF3C7] text-[#B45309] border-[#F59E0B]/30';
     case 'unset':
     default:
-      return 'bg-slate-800 text-slate-300 border-slate-700';
+      return 'bg-[#F0F3FA] text-[#787B86] border-[#E0E3EB]';
   }
 }
 

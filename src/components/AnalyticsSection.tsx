@@ -5,14 +5,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, Calendar, MessageSquareQuote, TrendingUp } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import type { Trade } from '../types/trade';
 import { formatCurrency, formatDate } from '../lib/format';
 
@@ -64,7 +63,6 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [rightTab, setRightTab] = useState<'mistakes' | 'reflections'>('mistakes');
 
-  // Available months from all trades
   const availableMonths = useMemo(() => {
     const set = new Set<string>();
     for (const t of trades) {
@@ -74,13 +72,11 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
     return Array.from(set).sort((a, b) => b.localeCompare(a));
   }, [trades]);
 
-  // Trades filtered by selected month
   const monthTrades = useMemo(() => {
     if (selectedMonth === 'all') return trades;
     return trades.filter((t) => getMonthKey(t) === selectedMonth);
   }, [trades, selectedMonth]);
 
-  // Closed trades with numeric PnL for Equity Curve & month header stats
   const { equityData, netPnl, winRate, closedCount } = useMemo(() => {
     const closed = monthTrades
       .filter(
@@ -126,7 +122,6 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
     };
   }, [monthTrades]);
 
-  // Mistake frequency + total PnL impact
   const mistakeStats = useMemo<MistakeStat[]>(() => {
     const map = new Map<string, { count: number; pnlImpact: number }>();
     for (const t of monthTrades) {
@@ -151,7 +146,6 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
       .sort((a, b) => b.count - a.count || a.pnlImpact - b.pnlImpact);
   }, [monthTrades]);
 
-  // Recent reflections feed (what_went_well or mistake_notes)
   const reflections = useMemo(() => {
     return monthTrades
       .filter(
@@ -162,60 +156,55 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
       .slice(0, 8);
   }, [monthTrades]);
 
-  const strokeColor = netPnl < 0 ? '#F43F5E' : '#C8F135';
-  const gradientId = netPnl < 0 ? 'equityGradLoss' : 'equityGradWin';
-
   return (
     <section
       id="analytics-section"
-      className="grid grid-cols-1 xl:grid-cols-12 gap-4"
+      className="grid grid-cols-1 xl:grid-cols-12 gap-3"
     >
       {/* Left: Month-Wise Equity Curve (7 cols) */}
-      <div className="xl:col-span-7 bento-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-white/5">
+      <div className="xl:col-span-7 bg-white border border-[#E0E3EB] rounded-lg p-4 sm:p-5 flex flex-col justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-[#E0E3EB]">
           <div>
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#C8F135]" />
-              <h2 className="text-base font-bold text-slate-100">Equity Curve</h2>
-            </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-              <span className="text-slate-400">
+            <h2 className="text-sm font-semibold text-[#131722]">Equity Curve</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#787B86]">
+              <span>
                 Net PnL:{' '}
                 <strong
-                  className={`font-mono tabular-nums ${
+                  className={`font-semibold tabular-nums ${
                     closedCount === 0
-                      ? 'text-slate-300'
+                      ? 'text-[#131722]'
                       : netPnl > 0
-                        ? 'text-[#C8F135]'
+                        ? 'text-[#089981]'
                         : netPnl < 0
-                          ? 'text-rose-400'
-                          : 'text-slate-200'
+                          ? 'text-[#F23645]'
+                          : 'text-[#131722]'
                   }`}
                 >
                   {closedCount > 0 ? formatCurrency(netPnl) : '—'}
                 </strong>
               </span>
-              <span className="text-slate-400">
+              <span>
                 Win Rate:{' '}
-                <strong className="font-mono tabular-nums text-slate-200">
+                <strong className="font-semibold tabular-nums text-[#131722]">
                   {winRate !== null ? `${winRate.toFixed(1)}%` : '—'}
                 </strong>
               </span>
-              <span className="text-slate-400">
+              <span>
                 Closed:{' '}
-                <strong className="font-mono tabular-nums text-slate-200">{closedCount}</strong>
+                <strong className="font-semibold tabular-nums text-[#131722]">
+                  {closedCount}
+                </strong>
               </span>
             </div>
           </div>
 
-          {/* Month Selector */}
-          <div className="flex items-center gap-2 self-start sm:self-center">
-            <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+          <div className="flex items-center gap-1.5 self-start sm:self-center">
+            <Calendar className="h-3.5 w-3.5 text-[#787B86] shrink-0" />
             <select
               aria-label="Filter analytics by month"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="rounded-full border border-white/10 bg-[#0D0F12] px-3.5 py-1.5 text-xs font-semibold text-slate-200 focus:border-[#C8F135]/60 focus:outline-none cursor-pointer"
+              className="rounded-md border border-[#E0E3EB] bg-white px-2.5 py-1 text-xs font-medium text-[#131722] focus:border-[#2962FF] focus:outline-none cursor-pointer"
             >
               <option value="all">All Months</option>
               {availableMonths.map((key) => (
@@ -227,69 +216,65 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
           </div>
         </div>
 
-        <div className="mt-5 h-[260px] w-full">
+        <div className="mt-4 h-[250px] w-full">
           {equityData.length === 0 ? (
-            <div className="h-full rounded-2xl border border-dashed border-white/10 bg-[#0D0F12]/50 flex flex-col items-center justify-center px-4 text-center">
-              <TrendingUp className="h-6 w-6 text-slate-600 mb-2" />
-              <p className="text-xs font-semibold text-slate-300">
-                No closed trades with PnL {selectedMonth === 'all' ? 'yet' : `in ${formatMonthLabel(selectedMonth)}`}
+            <div className="h-full rounded-md border border-dashed border-[#E0E3EB] bg-[#F8F9FD] flex flex-col items-center justify-center px-4 text-center">
+              <p className="text-xs font-semibold text-[#131722]">
+                No closed trades with PnL{' '}
+                {selectedMonth === 'all' ? 'yet' : `in ${formatMonthLabel(selectedMonth)}`}
               </p>
-              <p className="mt-1 text-[11px] text-slate-500 max-w-xs">
-                Mark trades as Win, Loss, or Breakeven and add a PnL value in the edit drawer to plot your equity curve.
+              <p className="mt-1 text-xs text-[#787B86] max-w-xs">
+                Mark trades as Win, Loss, or Breakeven and enter PnL in the edit drawer to plot your equity curve.
               </p>
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={equityData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+              <AreaChart data={equityData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="equityGradWin" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#C8F135" stopOpacity={0.32} />
-                    <stop offset="100%" stopColor="#C8F135" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="equityGradLoss" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#F43F5E" stopOpacity={0.32} />
-                    <stop offset="100%" stopColor="#F43F5E" stopOpacity={0.0} />
+                  <linearGradient id="tvEquityFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2962FF" stopOpacity={0.12} />
+                    <stop offset="100%" stopColor="#2962FF" stopOpacity={0.01} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" vertical={false} />
+                <CartesianGrid stroke="#E0E3EB" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                  axisLine={false}
+                  tick={{ fill: '#787B86', fontSize: 11 }}
+                  axisLine={{ stroke: '#E0E3EB' }}
                   tickLine={false}
                   minTickGap={20}
                 />
                 <YAxis
-                  tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono' }}
+                  tick={{ fill: '#787B86', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   width={56}
                   tickFormatter={(v: number) => `$${v}`}
                 />
-                <ReferenceLine y={0} stroke="rgba(255,255,255,0.12)" strokeDasharray="4 4" />
+                <ReferenceLine y={0} stroke="#E0E3EB" strokeDasharray="4 4" />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload || !payload.length) return null;
                     const p = payload[0].payload as EquityPoint;
                     return (
-                      <div className="rounded-2xl border border-white/10 bg-[#0D0F12]/95 px-3.5 py-2.5 shadow-xl text-xs space-y-1">
+                      <div className="rounded-md border border-[#E0E3EB] bg-white px-3 py-2 text-xs space-y-1">
                         <div className="flex items-center justify-between gap-4">
-                          <span className="font-bold text-slate-100">{p.ticker}</span>
-                          <span className="font-mono text-[11px] text-slate-400">{p.fullDate}</span>
+                          <span className="font-semibold text-[#131722]">{p.ticker}</span>
+                          <span className="text-[#787B86] tabular-nums">{p.fullDate}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4">
-                          <span className="text-slate-400">Trade PnL</span>
+                          <span className="text-[#787B86]">Trade PnL</span>
                           <span
-                            className={`font-mono font-bold tabular-nums ${
-                              p.tradePnl >= 0 ? 'text-[#C8F135]' : 'text-rose-400'
+                            className={`font-semibold tabular-nums ${
+                              p.tradePnl >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                             }`}
                           >
                             {formatCurrency(p.tradePnl)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between gap-4 pt-1 border-t border-white/10">
-                          <span className="text-slate-400">Cumulative</span>
-                          <span className="font-mono font-bold tabular-nums text-slate-100">
+                        <div className="flex items-center justify-between gap-4 pt-1 border-t border-[#E0E3EB]">
+                          <span className="text-[#787B86]">Cumulative</span>
+                          <span className="font-semibold tabular-nums text-[#131722]">
                             {formatCurrency(p.cumPnl)}
                           </span>
                         </div>
@@ -300,10 +285,10 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
                 <Area
                   type="monotone"
                   dataKey="cumPnl"
-                  stroke={strokeColor}
-                  strokeWidth={2.5}
-                  fill={`url(#${gradientId})`}
-                  activeDot={{ r: 5, fill: strokeColor, stroke: '#0D0F12', strokeWidth: 2 }}
+                  stroke="#2962FF"
+                  strokeWidth={2}
+                  fill="url(#tvEquityFill)"
+                  activeDot={{ r: 4, fill: '#2962FF', stroke: '#FFFFFF', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -312,27 +297,20 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
       </div>
 
       {/* Right: Mistake Breakdown & Reflections Feed (5 cols) */}
-      <div className="xl:col-span-5 bento-card rounded-3xl p-5 sm:p-6 flex flex-col">
-        <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/5">
-          <div className="flex items-center gap-2">
-            {rightTab === 'mistakes' ? (
-              <AlertTriangle className="h-4 w-4 text-rose-400" />
-            ) : (
-              <MessageSquareQuote className="h-4 w-4 text-[#C8F135]" />
-            )}
-            <h2 className="text-base font-bold text-slate-100">
-              {rightTab === 'mistakes' ? 'Mistake Breakdown' : 'Recent Reflections'}
-            </h2>
-          </div>
+      <div className="xl:col-span-5 bg-white border border-[#E0E3EB] rounded-lg p-4 sm:p-5 flex flex-col">
+        <div className="flex items-center justify-between gap-2 pb-3.5 border-b border-[#E0E3EB]">
+          <h2 className="text-sm font-semibold text-[#131722]">
+            {rightTab === 'mistakes' ? 'Mistake Breakdown' : 'Recent Reflections'}
+          </h2>
 
-          <div className="inline-flex rounded-full bg-[#0D0F12] p-1 border border-white/5">
+          <div className="inline-flex rounded-md bg-[#F0F3FA] p-0.5 border border-[#E0E3EB]">
             <button
               type="button"
               onClick={() => setRightTab('mistakes')}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                 rightTab === 'mistakes'
-                  ? 'bg-[#C8F135] text-[#0B0D0E]'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#131722] border border-[#E0E3EB]'
+                  : 'text-[#787B86] hover:text-[#131722]'
               }`}
             >
               Mistakes
@@ -340,10 +318,10 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
             <button
               type="button"
               onClick={() => setRightTab('reflections')}
-              className={`rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                 rightTab === 'reflections'
-                  ? 'bg-[#C8F135] text-[#0B0D0E]'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-white text-[#131722] border border-[#E0E3EB]'
+                  : 'text-[#787B86] hover:text-[#131722]'
               }`}
             >
               Reflections
@@ -352,56 +330,57 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
         </div>
 
         {rightTab === 'mistakes' ? (
-          <div className="mt-5 flex-1 min-h-[260px]">
+          <div className="mt-4 flex-1 min-h-[250px]">
             {mistakeStats.length === 0 ? (
-              <div className="h-[260px] rounded-2xl border border-dashed border-white/10 bg-[#0D0F12]/50 flex flex-col items-center justify-center px-4 text-center">
-                <AlertTriangle className="h-6 w-6 text-slate-600 mb-2" />
-                <p className="text-xs font-semibold text-slate-300">No mistakes tagged yet</p>
-                <p className="mt-1 text-[11px] text-slate-500 max-w-xs">
-                  Tag mistakes like FOMO or Moved SL inside any trade&apos;s edit drawer to track their frequency and PnL cost.
+              <div className="h-[250px] rounded-md border border-dashed border-[#E0E3EB] bg-[#F8F9FD] flex flex-col items-center justify-center px-4 text-center">
+                <p className="text-xs font-semibold text-[#131722]">No mistakes tagged yet</p>
+                <p className="mt-1 text-xs text-[#787B86] max-w-xs">
+                  Tag mistakes like FOMO or Moved SL in any trade&apos;s edit drawer to see frequency and PnL impact.
                 </p>
               </div>
             ) : (
-              <div className="h-[260px] w-full">
+              <div className="h-[250px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={mistakeStats}
                     layout="vertical"
                     margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
                   >
-                    <CartesianGrid stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" horizontal={false} />
+                    <CartesianGrid stroke="#E0E3EB" strokeDasharray="3 3" horizontal={false} />
                     <XAxis
                       type="number"
                       allowDecimals={false}
-                      tick={{ fill: '#64748b', fontSize: 11, fontFamily: 'JetBrains Mono' }}
-                      axisLine={false}
+                      tick={{ fill: '#787B86', fontSize: 11 }}
+                      axisLine={{ stroke: '#E0E3EB' }}
                       tickLine={false}
                     />
                     <YAxis
                       type="category"
                       dataKey="name"
                       width={96}
-                      tick={{ fill: '#cbd5e1', fontSize: 11 }}
+                      tick={{ fill: '#131722', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
-                      cursor={{ fill: 'rgba(255,255,255,0.03)' }}
+                      cursor={{ fill: '#F8F9FD' }}
                       content={({ active, payload }) => {
                         if (!active || !payload || !payload.length) return null;
                         const m = payload[0].payload as MistakeStat;
                         return (
-                          <div className="rounded-2xl border border-white/10 bg-[#0D0F12]/95 px-3.5 py-2.5 shadow-xl text-xs space-y-1">
-                            <p className="font-bold text-slate-100">{m.name}</p>
+                          <div className="rounded-md border border-[#E0E3EB] bg-white px-3 py-2 text-xs space-y-1">
+                            <p className="font-semibold text-[#131722]">{m.name}</p>
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-slate-400">Occurrences</span>
-                              <span className="font-mono font-bold text-slate-100">{m.count}</span>
+                              <span className="text-[#787B86]">Count</span>
+                              <span className="font-semibold tabular-nums text-[#131722]">
+                                {m.count}
+                              </span>
                             </div>
                             <div className="flex items-center justify-between gap-4">
-                              <span className="text-slate-400">PnL Impact</span>
+                              <span className="text-[#787B86]">PnL Impact</span>
                               <span
-                                className={`font-mono font-bold tabular-nums ${
-                                  m.pnlImpact >= 0 ? 'text-[#C8F135]' : 'text-rose-400'
+                                className={`font-semibold tabular-nums ${
+                                  m.pnlImpact >= 0 ? 'text-[#089981]' : 'text-[#F23645]'
                                 }`}
                               >
                                 {formatCurrency(m.pnlImpact)}
@@ -411,71 +390,63 @@ export function AnalyticsSection({ trades, onSelectTrade }: AnalyticsSectionProp
                         );
                       }}
                     />
-                    <Bar dataKey="count" radius={[0, 8, 8, 0]} maxBarSize={22}>
-                      {mistakeStats.map((entry, idx) => (
-                        <Cell
-                          key={entry.name}
-                          fill={entry.pnlImpact < 0 ? '#F43F5E' : idx === 0 ? '#F59E0B' : '#94A3B8'}
-                        />
-                      ))}
-                    </Bar>
+                    <Bar dataKey="count" fill="#F23645" radius={[0, 4, 4, 0]} maxBarSize={20} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             )}
           </div>
         ) : (
-          <div className="mt-4 flex-1 max-h-[268px] overflow-y-auto space-y-2.5 pr-1">
+          <div className="mt-2 flex-1 max-h-[266px] overflow-y-auto divide-y divide-[#E0E3EB]">
             {reflections.length === 0 ? (
-              <div className="h-[260px] rounded-2xl border border-dashed border-white/10 bg-[#0D0F12]/50 flex flex-col items-center justify-center px-4 text-center">
-                <MessageSquareQuote className="h-6 w-6 text-slate-600 mb-2" />
-                <p className="text-xs font-semibold text-slate-300">No reflections logged yet</p>
-                <p className="mt-1 text-[11px] text-slate-500 max-w-xs">
-                  Add What Went Well or Mistake Notes in the trade drawer to review your execution patterns here.
+              <div className="mt-2 h-[250px] rounded-md border border-dashed border-[#E0E3EB] bg-[#F8F9FD] flex flex-col items-center justify-center px-4 text-center">
+                <p className="text-xs font-semibold text-[#131722]">No reflections logged yet</p>
+                <p className="mt-1 text-xs text-[#787B86] max-w-xs">
+                  Add What Went Well or Mistake Notes in the trade drawer to review your execution here.
                 </p>
               </div>
             ) : (
               reflections.map((t) => {
-                const pnlColor =
+                const pnlBadge =
                   t.pnl === null || t.pnl === 0
-                    ? 'bg-white/5 text-slate-300 border-white/10'
+                    ? 'bg-[#F0F3FA] text-[#787B86] border-[#E0E3EB]'
                     : t.pnl > 0
-                      ? 'bg-[#C8F135]/15 text-[#C8F135] border-[#C8F135]/30'
-                      : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+                      ? 'bg-[#E6F5F2] text-[#089981] border-[#089981]/20'
+                      : 'bg-[#FDECEF] text-[#F23645] border-[#F23645]/20';
 
                 return (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => onSelectTrade(t)}
-                    className="w-full text-left rounded-2xl border border-white/5 bg-[#0D0F12] hover:border-white/15 p-3.5 transition-colors space-y-2"
+                    className="w-full text-left py-3 px-1.5 hover:bg-[#F8F9FD] transition-colors space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs font-bold text-slate-100 truncate">
+                        <span className="text-xs font-semibold text-[#131722] truncate">
                           {t.ticker || 'UNKNOWN'}
                         </span>
-                        <span className="text-[11px] font-mono text-slate-500">
+                        <span className="text-[11px] text-[#787B86] tabular-nums">
                           {t.visible_date || formatDate(t.created_at)}
                         </span>
                       </div>
                       <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-mono font-bold tabular-nums ${pnlColor}`}
+                        className={`rounded border px-2 py-0.5 text-[11px] font-medium tabular-nums ${pnlBadge}`}
                       >
                         {formatCurrency(t.pnl)}
                       </span>
                     </div>
 
                     {t.what_went_well && (
-                      <p className="text-xs text-emerald-300/90 leading-relaxed line-clamp-2">
-                        <span className="font-semibold text-[#C8F135]">+ </span>
+                      <p className="text-xs text-[#131722] leading-relaxed line-clamp-2">
+                        <span className="font-semibold text-[#089981]">Well: </span>
                         {t.what_went_well}
                       </p>
                     )}
 
                     {t.mistake_notes && (
-                      <p className="text-xs text-rose-300/90 leading-relaxed line-clamp-2">
-                        <span className="font-semibold text-rose-400">− </span>
+                      <p className="text-xs text-[#787B86] leading-relaxed line-clamp-2">
+                        <span className="font-semibold text-[#F23645]">Mistake: </span>
                         {t.mistake_notes}
                       </p>
                     )}

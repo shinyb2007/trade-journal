@@ -4,161 +4,50 @@
 
 @layer base {
   html {
-    color-scheme: dark;
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    color-scheme: light;
+    font-family:
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Trebuchet MS',
+      Roboto,
+      sans-serif;
   }
 
   body {
-    background-color: #0d0f12;
+    background-color: #f0f3fa;
+    color: #131722;
   }
 
-  /* Subtle dark scrollbar */
+  /* Crisp light-mode scrollbar */
   ::-webkit-scrollbar {
     width: 7px;
     height: 7px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #0d0f12;
+    background: #f0f3fa;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #242930;
-    border-radius: 9999px;
+    background: #d1d4dc;
+    border-radius: 4px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #353c47;
+    background: #b2b5be;
   }
 }
 
-/* Ambient obsidian canvas with subtle dot grid and faint lime glow */
-.bg-terminal-canvas {
-  background-color: #0d0f12;
-  background-image:
-    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(200, 241, 53, 0.065), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 90% 10%, rgba(16, 185, 129, 0.05), transparent 55%),
-    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
-}
-
-/* Bento primary dark card surface */
-.bento-card {
-  background-color: #16191d;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-/* Animations */
-@keyframes candleBob {
-  0%, 100% {
-    transform: translateY(0px) scaleY(1);
-  }
-  50% {
-    transform: translateY(-6px) scaleY(1.04);
-  }
-}
-
-@keyframes floatPill {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes drawTrajectory {
+@keyframes scanProgress {
   0% {
-    stroke-dashoffset: 420;
-    opacity: 0.35;
-  }
-  65% {
-    stroke-dashoffset: 0;
-    opacity: 1;
+    transform: translateX(-100%);
   }
   100% {
-    stroke-dashoffset: 0;
-    opacity: 1;
+    transform: translateX(300%);
   }
 }
 
-@keyframes shimmerSweep {
-  0% {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.6;
-  }
-  80% {
-    opacity: 0.6;
-  }
-  100% {
-    transform: translateY(520%);
-    opacity: 0;
-  }
-}
-
-@keyframes laserScan {
-  0% {
-    top: 4%;
-  }
-  50% {
-    top: 92%;
-  }
-  100% {
-    top: 4%;
-  }
-}
-
-@keyframes progressFill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes sparkDraw {
-  from {
-    stroke-dashoffset: 180;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.animate-candle-bob {
-  animation: candleBob 4.2s ease-in-out infinite;
-  transform-origin: center bottom;
-}
-
-.animate-float-pill {
-  animation: floatPill 4.8s ease-in-out infinite;
-}
-
-.animate-draw-trajectory {
-  stroke-dasharray: 420;
-  stroke-dashoffset: 420;
-  animation: drawTrajectory 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
-}
-
-.animate-shimmer-sweep {
-  animation: shimmerSweep 6s ease-in-out infinite;
-}
-
-.animate-laser-scan {
-  animation: laserScan 2.2s ease-in-out infinite;
-}
-
-.animate-progress-fill {
-  transform-origin: left center;
-  animation: progressFill 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.animate-spark-draw {
-  stroke-dasharray: 180;
-  stroke-dashoffset: 180;
-  animation: sparkDraw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.animate-scan-progress {
+  animation: scanProgress 1.3s ease-in-out infinite;
 }
