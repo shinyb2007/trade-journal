@@ -10,9 +10,17 @@ Designed to go beyond simple PnL logging—combining AI chart screenshot parsing
 
 ## Screenshots
 
-> Add your screenshots inside `assets/` using the filenames below (keep **Hide $** enabled if capturing from a personal account), then uncomment the table.
+> Screenshots coming soon. *(Tip: enable **Hide $** in the app before capturing from a personal account.)*
 
 <!--
+Save PNGs inside `assets/` using these exact filenames, then uncomment the table below:
+- assets/dashboard-overview.png
+- assets/analytics-overview.png
+- assets/analytics-playbook.png
+- assets/manual-entry.png
+- assets/news-pulse.png
+- assets/risk-calculator.png (optional)
+
 | Workspace | Analytics |
 | :---: | :---: |
 | ![Dashboard Overview](assets/dashboard-overview.png) | ![Analytics Overview](assets/analytics-overview.png) |
@@ -21,14 +29,6 @@ Designed to go beyond simple PnL logging—combining AI chart screenshot parsing
 | :---: | :---: |
 | ![Playbook & Timing](assets/analytics-playbook.png) | ![Market News Pulse](assets/news-pulse.png) |
 -->
-
-Planned screenshot filenames in `assets/`:
-- `assets/dashboard-overview.png` — Main Journal view (`Upload Screenshot` + `Manual Entry` CTA bar, KPI strip, Greeting Bar with **Hide $** enabled)
-- `assets/analytics-overview.png` — Analytics → **Overview** tab (Equity Curve vs. Disciplined ghost line, Rule Violation Leak card, Discipline Score)
-- `assets/analytics-playbook.png` — Analytics → **Playbook & Timing** tab (Setup Leaderboard, Time-of-Day Heatmap, Hold-Time Comparison, Calendar Heatmap)
-- `assets/manual-entry.png` — **Manual Entry** modal or **Upload Screenshot** Pre-Save Review card
-- `assets/news-pulse.png` — **News** tab (Market Mood Gauge, Economic Calendar strip, headline feed)
-- `assets/risk-calculator.png` — *(Optional)* **Risk Calculator** modal
 
 ---
 
@@ -78,7 +78,38 @@ All analytics are computed client-side from `public.trades`:
 
 ### 1. Clone & install
 ```bash
-git clone https://github.com/YOUR_USERNAME/trade-journal.git
+git clone [https://github.com/shinyb2007/trade-journal.git](https://github.com/shinyb2007/trade-journal.git)
 cd trade-journal
-npm install
+npm install 
 ```
+2. Environment variables
+Create a .env file in the root directory:
+
+Code snippet
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+3. Database & Edge Functions
+Run the SQL schema in the Supabase SQL Editor to create public.trades, public.daily_logs, public.news_cache, RLS policies, and the trade-screenshots storage bucket.
+
+Deploy the Edge Functions:
+
+Bash
+npx supabase functions deploy analyze-trade
+npx supabase functions deploy fetch-news
+4. Run locally
+Bash
+npm run dev
+5. Build for production
+Bash
+npm run build
+Security & Privacy
+All tables (trades, daily_logs, news_cache) use Row Level Security (RLS) so authenticated users can only read and write their own rows.
+
+Third-party API keys stay strictly inside Supabase Edge Function secrets—never in client-side code.
+
+Chart screenshots are stored in a private Supabase Storage bucket (trade-screenshots).
+
+Contributors
+Shreeya Routray — @shinyb2007
+
+Biswajit Paikaray — @biswa4012
