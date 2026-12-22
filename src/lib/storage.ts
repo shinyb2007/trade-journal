@@ -7,9 +7,12 @@ const FEE_MODE_STORAGE_KEY = 'trade_journal_fee_mode';
 const COOLDOWN_UNTIL_STORAGE_KEY = 'trade_journal_cooldown_until';
 const BLUR_BALANCE_STORAGE_KEY = 'trade_journal_blur_balance';
 const R_ONLY_STORAGE_KEY = 'trade_journal_r_only';
+const PERSONA_STORAGE_KEY = 'trade_journal_persona';
+const TIME_MACHINE_NOTE_KEY = 'trade_journal_time_machine_note';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type FeeMode = 'gross' | 'net';
+export type PersonaId = 'zen_monk' | 'strict_coach' | 'brutal_roaster';
 
 export function getStoredGeminiKey(): string {
   try {
@@ -181,6 +184,45 @@ export function getStoredROnlyMode(): boolean {
 export function setStoredROnlyMode(val: boolean): void {
   try {
     localStorage.setItem(R_ONLY_STORAGE_KEY, String(val));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredPersona(): PersonaId {
+  try {
+    const v = localStorage.getItem(PERSONA_STORAGE_KEY);
+    if (v === 'zen_monk' || v === 'strict_coach' || v === 'brutal_roaster') return v;
+    return 'strict_coach';
+  } catch {
+    return 'strict_coach';
+  }
+}
+
+export function setStoredPersona(persona: PersonaId): void {
+  try {
+    localStorage.setItem(PERSONA_STORAGE_KEY, persona);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredTimeMachineNote(): string {
+  try {
+    return localStorage.getItem(TIME_MACHINE_NOTE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredTimeMachineNote(note: string): void {
+  try {
+    const trimmed = note.trim();
+    if (trimmed) {
+      localStorage.setItem(TIME_MACHINE_NOTE_KEY, trimmed);
+    } else {
+      localStorage.removeItem(TIME_MACHINE_NOTE_KEY);
+    }
   } catch {
     // Ignore storage errors
   }

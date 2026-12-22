@@ -1,26 +1,35 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck, Trash2, User, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, ShieldCheck, Sparkles, Trash2, User, X } from 'lucide-react';
 import {
   getStoredDisplayName,
   getStoredGeminiKey,
+  getStoredPersona,
   setStoredDisplayName,
   setStoredGeminiKey,
+  setStoredPersona,
+  type PersonaId,
 } from '../lib/storage';
+import { PERSONAS } from '../lib/personas';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onKeyChanged: (hasKey: boolean) => void;
   onDisplayNameChanged: (name: string) => void;
+  onPersonaChanged: (persona: PersonaId) => void;
 }
+
+const PERSONA_IDS: PersonaId[] = ['zen_monk', 'strict_coach', 'brutal_roaster'];
 
 export function SettingsModal({
   isOpen,
   onClose,
   onKeyChanged,
   onDisplayNameChanged,
+  onPersonaChanged,
 }: SettingsModalProps) {
   const [displayName, setDisplayName] = useState('');
+  const [persona, setPersona] = useState<PersonaId>('strict_coach');
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -28,6 +37,7 @@ export function SettingsModal({
   useEffect(() => {
     if (isOpen) {
       setDisplayName(getStoredDisplayName());
+      setPersona(getStoredPersona());
       setApiKey(getStoredGeminiKey());
       setShowKey(false);
       setSavedNotice(false);
@@ -39,8 +49,10 @@ export function SettingsModal({
   function handleSave(e: FormEvent) {
     e.preventDefault();
     setStoredDisplayName(displayName);
+    setStoredPersona(persona);
     setStoredGeminiKey(apiKey);
     onDisplayNameChanged(displayName.trim());
+    onPersonaChanged(persona);
     onKeyChanged(Boolean(apiKey.trim()));
     setSavedNotice(true);
     setTimeout(() => {
@@ -78,7 +90,7 @@ export function SettingsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="p-5 space-y-4">
+        <form onSubmit={handleSave} className="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
           {/* Display Name */}
           <div>
             <label
@@ -98,6 +110,35 @@ export function SettingsModal({
                 className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-9 pr-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* 3-Way Alter Ego Selector */}
+          <div>
+            <label className="flex items-center gap-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-[#089981] dark:text-[#26A69A]" />
+              <span>Alter Ego Mode</span>
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {PERSONA_IDS.map((id) => {
+                const p = PERSONAS[id];
+                const active = persona === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setPersona(id)}
+                    className={`rounded-md border px-2 py-2 text-center transition-colors ${
+                      active
+                        ? 'border-[#089981] bg-[#E6F5F2] text-[#089981] dark:border-[#26A69A] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                        : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{p.label}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[11px] text-[#787B86]">{PERSONAS[persona].tagline}</p>
           </div>
 
           {/* BYOK Gemini API Key */}

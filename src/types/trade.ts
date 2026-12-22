@@ -46,6 +46,7 @@ export interface Trade extends ExtractedTradeFields {
   hold_minutes: number | null;
   is_rule_bypass: boolean | null;
   is_revenge_flag: boolean | null;
+  image_path?: string | null;
   exit_image_path: string | null;
   partial_exits: PartialExit[] | null;
   image_hash?: string | null;

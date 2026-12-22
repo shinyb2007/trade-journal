@@ -9,7 +9,8 @@ import {
   Upload,
 } from 'lucide-react';
 import type { Trade, TradeStatus } from '../types/trade';
-import type { FeeMode } from '../lib/storage';
+import type { FeeMode, PersonaId } from '../lib/storage';
+import { getPersonaCopy } from '../lib/personas';
 import {
   detectTiltTradeIds,
   formatRMultiple,
@@ -29,6 +30,7 @@ import {
 interface TradesTableProps {
   trades: Trade[];
   feeMode: FeeMode;
+  persona: PersonaId;
   blurBalance: boolean;
   rOnlyMode: boolean;
   highlightedTradeId: string | null;
@@ -52,6 +54,7 @@ function escapeCsvCell(value: unknown): string {
 export function TradesTable({
   trades,
   feeMode,
+  persona,
   blurBalance,
   rOnlyMode,
   highlightedTradeId,
@@ -150,6 +153,7 @@ export function TradesTable({
     URL.revokeObjectURL(url);
   }
 
+  const personaCopy = getPersonaCopy(persona);
   const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
 
   return (
@@ -247,11 +251,11 @@ export function TradesTable({
       ) : filteredTrades.length === 0 ? (
         <div className="px-6 py-12 text-center">
           <p className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-            {trades.length === 0 ? 'No trades logged yet' : 'No matching trades'}
+            {trades.length === 0 ? personaCopy.emptyTradesTitle : 'No matching trades'}
           </p>
           <p className="mt-1 text-xs text-[#787B86]">
             {trades.length === 0
-              ? 'Click + Log Trade to upload a chart screenshot and log your first trade.'
+              ? personaCopy.emptyTradesSubtitle
               : 'Try clearing your search or switching the status filter.'}
           </p>
           {trades.length === 0 && (

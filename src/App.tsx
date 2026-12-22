@@ -8,14 +8,17 @@ import {
   getStoredDisplayName,
   getStoredFeeMode,
   getStoredGeminiKey,
+  getStoredPersona,
   getStoredROnlyMode,
   getStoredTheme,
   setStoredBlurBalance,
   setStoredCooldownUntil,
   setStoredFeeMode,
+  setStoredPersona,
   setStoredROnlyMode,
   setStoredTheme,
   type FeeMode,
+  type PersonaId,
   type ThemePreference,
 } from './lib/storage';
 import { toLocalDayKey } from './lib/analytics';
@@ -35,6 +38,7 @@ import { PreMarketModal } from './components/PreMarketModal';
 import { ShutdownModal } from './components/ShutdownModal';
 import { CommandBar } from './components/CommandBar';
 import { CheatSheetDrawer } from './components/CheatSheetDrawer';
+import type { GalleryTab } from './components/GallerySection';
 
 function resolveUserName(session: Session | null, customName: string): string {
   if (customName.trim()) return customName.trim();
@@ -81,6 +85,8 @@ export default function App() {
   const [blurBalance, setBlurBalance] = useState<boolean>(() => getStoredBlurBalance());
   const [rOnlyMode, setROnlyMode] = useState<boolean>(() => getStoredROnlyMode());
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(() => getStoredCooldownUntil());
+  const [persona, setPersona] = useState<PersonaId>(() => getStoredPersona());
+  const [galleryTab, setGalleryTab] = useState<GalleryTab>('hall_of_fame');
 
   const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
@@ -313,6 +319,14 @@ export default function App() {
     });
   }
 
+  function handleJumpToHallOfFame() {
+    setActiveNav('analytics');
+    setGalleryTab('hall_of_fame');
+    requestAnimationFrame(() => {
+      document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   const displayName = useMemo(
     () => resolveUserName(session, customDisplayName),
     [session, customDisplayName]
@@ -373,6 +387,7 @@ export default function App() {
             cooldownUntil={cooldownUntil}
             onReset={startCooldown}
             onDismiss={dismissCooldown}
+            onJumpToHallOfFame={handleJumpToHallOfFame}
           />
 
           {activeNav === 'news' ? (
@@ -398,12 +413,15 @@ export default function App() {
             <>
               <GreetingBar
                 displayName={displayName}
+                persona={persona}
+                feeMode={feeMode}
                 trades={trades}
                 dailyLogs={dailyLogs}
                 todayLog={todayLog}
                 yesterdayNote={yesterdayNote}
                 syncedRuleVersion={syncedRuleVersion}
                 onJumpToAnalytics={() => handleSelectNav('analytics')}
+                onJumpToHallOfFame={handleJumpToHallOfFame}
                 onOpenCheckIn={() => {
                   setPreMarketMode('checkin');
                   setPreMarketOpen(true);
@@ -427,8 +445,11 @@ export default function App() {
                 trades={trades}
                 dailyLogs={dailyLogs}
                 feeMode={feeMode}
+                persona={persona}
                 blurBalance={blurBalance}
                 rOnlyMode={rOnlyMode}
+                galleryTab={galleryTab}
+                onChangeGalleryTab={setGalleryTab}
                 onChangeFeeMode={handleChangeFeeMode}
                 resolvedTheme={resolvedTheme}
                 onSelectTrade={(trade) => setSelectedTrade(trade)}
@@ -437,6 +458,7 @@ export default function App() {
               <TradesTable
                 trades={trades}
                 feeMode={feeMode}
+                persona={persona}
                 blurBalance={blurBalance}
                 rOnlyMode={rOnlyMode}
                 highlightedTradeId={highlightedTradeId}
@@ -455,6 +477,7 @@ export default function App() {
       <UploadScreenshotModal
         isOpen={uploadOpen}
         accessToken={session.access_token}
+        persona={persona}
         todayBias={todayLog?.pre_market_bias}
         recentTrades={trades}
         onClose={() => setUploadOpen(false)}
@@ -527,6 +550,10 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         onKeyChanged={(hasKey) => setHasCustomGeminiKey(hasKey)}
         onDisplayNameChanged={(name) => setCustomDisplayName(name)}
+        onPersonaChanged={(next) => {
+          setPersona(next);
+          setStoredPersona(next);
+        }}
       />
     </div>
   );

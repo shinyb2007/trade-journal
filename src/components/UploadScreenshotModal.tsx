@@ -12,7 +12,13 @@ import {
   X,
 } from 'lucide-react';
 import { computeFileSha256, downscaleImageToBase64, isAcceptedImageFile } from '../lib/image';
-import { getStoredGeminiKey } from '../lib/storage';
+import {
+  getStoredGeminiKey,
+  getStoredTimeMachineNote,
+  setStoredTimeMachineNote,
+  type PersonaId,
+} from '../lib/storage';
+import { getPersonaCopy } from '../lib/personas';
 import { SUPABASE_URL, isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   EMOTION_PRESETS,
@@ -28,6 +34,7 @@ import type { NormalizedAnalyzeResult, Trade, TradeStatus } from '../types/trade
 interface UploadScreenshotModalProps {
   isOpen: boolean;
   accessToken: string;
+  persona: PersonaId;
   todayBias?: string | null;
   recentTrades: Trade[];
   onClose: () => void;
@@ -45,6 +52,7 @@ const PRE_SAVE_OUTCOMES: { value: Exclude<TradeStatus, 'unset'>; label: string }
 export function UploadScreenshotModal({
   isOpen,
   accessToken,
+  persona,
   todayBias,
   recentTrades,
   onClose,
@@ -82,7 +90,13 @@ export function UploadScreenshotModal({
   const [emotion, setEmotion] = useState<string | null>(null);
   const [executionStars, setExecutionStars] = useState<number | null>(null);
   const [quickNote, setQuickNote] = useState('');
+  const [futureNote, setFutureNote] = useState('');
+  const [existingTimeMachineNote, setExistingTimeMachineNote] = useState(() =>
+    getStoredTimeMachineNote()
+  );
   const [tiltCountdown, setTiltCountdown] = useState(0);
+
+  const personaCopy = getPersonaCopy(persona);
 
   const resetState = useCallback(() => {
     setIsDragging(false);
@@ -107,6 +121,8 @@ export function UploadScreenshotModal({
     setEmotion(null);
     setExecutionStars(null);
     setQuickNote('');
+    setFutureNote('');
+    setExistingTimeMachineNote(getStoredTimeMachineNote());
     setTiltCountdown(0);
   }, []);
 
@@ -343,6 +359,9 @@ export function UploadScreenshotModal({
         .eq('id', targetTradeId);
 
       if (updateError) throw updateError;
+      if (futureNote.trim()) {
+        setStoredTimeMachineNote(futureNote);
+      }
       if (outcome === 'loss') {
         onSavedLoss?.();
       }
@@ -449,7 +468,7 @@ export function UploadScreenshotModal({
                           <div className="h-full w-1/3 rounded-full bg-[#2962FF] animate-scan-progress" />
                         </div>
                         <p className="text-xs font-medium text-[#2962FF]">
-                          Analyzing screenshot...
+                          {personaCopy.analyzingLine}
                         </p>
                       </div>
                     ) : (
@@ -830,6 +849,24 @@ export function UploadScreenshotModal({
                   className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                 />
               </div>
+              {/* Note to Future Me input */}
+              <div>
+                <label
+                  htmlFor="presave-future-note"
+                  className="block text-xs font-medium text-[#787B86] mb-1"
+                >
+                  Note to Future Me (before next trade, optional)
+                </label>
+                <input
+                  id="presave-future-note"
+                  type="text"
+                  value={futureNote}
+                  onChange={(e) => setFutureNote(e.target.value)}
+                  placeholder="e.g. Wait for retest before sizing up"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-1.5 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                />
+              </div>
+
               {/* Today's Locked Pre-Market Bias Reminder */}
               {todayBias && todayBias.trim() !== '' && (
                 <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2 text-xs text-[#787B86]">
@@ -839,6 +876,28 @@ export function UploadScreenshotModal({
                   {todayBias}
                 </div>
               )}
+
+              {/* Time Machine Note Callout */}
+              {existingTimeMachineNote && (
+                <div className="rounded-md border border-[#2962FF]/30 bg-[#E3ECFF]/70 dark:bg-[#2962FF]/15 px-3 py-2 text-xs text-[#131722] dark:text-[#D1D4DC] flex items-center justify-between gap-3">
+                  <div>
+                    <span className="font-semibold text-[#2962FF] dark:text-[#5B8DEF]">
+                      Note from Past You:{' '}
+                    </span>
+                    <span>{existingTimeMachineNote}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoredTimeMachineNote('');
+                      setExistingTimeMachineNote('');
+                    }}
+                    className="shrink-0 text-[11px] font-medium text-[#2962FF] dark:text-[#5B8DEF] hover:underline"
+                  >
+                    Got it / Clear
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -846,6 +905,24 @@ export function UploadScreenshotModal({
             <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] dark:bg-[#F23645]/10 px-3.5 py-2.5 text-xs text-[#F23645] flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{error}</span>
+              {/* Note to Future Me input */}
+              <div>
+                <label
+                  htmlFor="presave-future-note"
+                  className="block text-xs font-medium text-[#787B86] mb-1"
+                >
+                  Note to Future Me (before next trade, optional)
+                </label>
+                <input
+                  id="presave-future-note"
+                  type="text"
+                  value={futureNote}
+                  onChange={(e) => setFutureNote(e.target.value)}
+                  placeholder="e.g. Wait for retest before sizing up"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-1.5 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                />
+              </div>
+
               {/* Today's Locked Pre-Market Bias Reminder */}
               {todayBias && todayBias.trim() !== '' && (
                 <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2 text-xs text-[#787B86]">
@@ -853,6 +930,28 @@ export function UploadScreenshotModal({
                     Morning Bias:{' '}
                   </span>
                   {todayBias}
+                </div>
+              )}
+
+              {/* Time Machine Note Callout */}
+              {existingTimeMachineNote && (
+                <div className="rounded-md border border-[#2962FF]/30 bg-[#E3ECFF]/70 dark:bg-[#2962FF]/15 px-3 py-2 text-xs text-[#131722] dark:text-[#D1D4DC] flex items-center justify-between gap-3">
+                  <div>
+                    <span className="font-semibold text-[#2962FF] dark:text-[#5B8DEF]">
+                      Note from Past You:{' '}
+                    </span>
+                    <span>{existingTimeMachineNote}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoredTimeMachineNote('');
+                      setExistingTimeMachineNote('');
+                    }}
+                    className="shrink-0 text-[11px] font-medium text-[#2962FF] dark:text-[#5B8DEF] hover:underline"
+                  >
+                    Got it / Clear
+                  </button>
                 </div>
               )}
             </div>

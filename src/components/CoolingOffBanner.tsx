@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, Timer, X } from 'lucide-react';
+import { Award, RotateCcw, Timer, X } from 'lucide-react';
 
 interface CoolingOffBannerProps {
   cooldownUntil: number | null;
   onReset: () => void;
   onDismiss: () => void;
+  onJumpToHallOfFame: () => void;
 }
 
 export function CoolingOffBanner({
   cooldownUntil,
   onReset,
   onDismiss,
+  onJumpToHallOfFame,
 }: CoolingOffBannerProps) {
   const [remainingMs, setRemainingMs] = useState(() =>
     cooldownUntil ? Math.max(0, cooldownUntil - Date.now()) : 0
@@ -55,6 +57,14 @@ export function CoolingOffBanner({
       </div>
 
       <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onJumpToHallOfFame}
+          className="inline-flex items-center gap-1 rounded border border-[#089981]/30 bg-white/80 dark:bg-[#131722] px-2 py-1 text-[11px] font-medium text-[#089981] dark:text-[#26A69A] hover:bg-white transition-colors"
+        >
+          <Award className="h-3 w-3" />
+          Reset to Your Best
+        </button>
         <button
           type="button"
           onClick={onReset}

@@ -13,9 +13,21 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, Calendar, Clock, Printer, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  Clock,
+  Dices,
+  FlipHorizontal2,
+  Printer,
+  ShieldCheck,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
 import type { DailyLog, Trade } from '../types/trade';
-import type { FeeMode } from '../lib/storage';
+import type { FeeMode, PersonaId } from '../lib/storage';
+import { getPersonaCopy } from '../lib/personas';
+import { GallerySection, type GalleryTab } from './GallerySection';
 import {
   CLOSED_STATUSES,
   formatHoldDuration,
@@ -30,8 +42,11 @@ interface AnalyticsSectionProps {
   trades: Trade[];
   dailyLogs: DailyLog[];
   feeMode: FeeMode;
+  persona: PersonaId;
   blurBalance: boolean;
   rOnlyMode: boolean;
+  galleryTab: GalleryTab;
+  onChangeGalleryTab: (tab: GalleryTab) => void;
   onChangeFeeMode: (mode: FeeMode) => void;
   resolvedTheme: 'light' | 'dark';
   onSelectTrade: (trade: Trade) => void;
@@ -96,12 +111,16 @@ export function AnalyticsSection({
   trades,
   dailyLogs,
   feeMode,
+  persona,
   blurBalance,
   rOnlyMode,
+  galleryTab,
+  onChangeGalleryTab,
   onChangeFeeMode,
   resolvedTheme,
   onSelectTrade,
 }: AnalyticsSectionProps) {
+  const personaCopy = getPersonaCopy(persona);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [rightTab, setRightTab] = useState<'mistakes' | 'reflections'>('mistakes');
 
@@ -518,6 +537,127 @@ export function AnalyticsSection({
     return weeks;
   }, [trades, dailyLogs, feeMode]);
 
+  // 9. Trader Skill Tree — 4-Bar RPG Profile (Patience, Precision, Grit, Consistency)
+  const skillTree = useMemo(() => {
+    const total = monthTrades.length;
+    if (total === 0) {
+      return [
+        { label: 'Patience', score: 0, hint: 'No FOMO / Late Entry / Overtrading' },
+        { label: 'Precision', score: 0, hint: 'Execution stars or >=1.5R wins' },
+        { label: 'Grit', score: 0, hint: 'Clean / Good Losses' },
+        { label: 'Consistency', score: 0, hint: 'No rule bypass + setup tagged' },
+      ];
+    }
+
+    const impatienceTags = new Set(['fomo', 'late entry', 'overtrading']);
+    const patientCount = monthTrades.filter((t) => {
+      const tags = (t.mistake_tags ?? []).map((m) => m.toLowerCase().trim());
+      return !tags.some((m) => impatienceTags.has(m));
+    }).length;
+    const patience = Math.round((patientCount / total) * 100);
+
+    const starTrades = monthTrades.filter(
+      (t) => typeof t.execution_stars === 'number' && Number.isFinite(t.execution_stars)
+    );
+    let precision = 0;
+    if (starTrades.length > 0) {
+      const avgStars =
+        starTrades.reduce((acc, t) => acc + (t.execution_stars as number), 0) / starTrades.length;
+      precision = Math.round((avgStars / 3) * 100);
+    } else {
+      const wins = monthTrades.filter((t) => t.status === 'win');
+      if (wins.length > 0) {
+        const highRRWins = wins.filter(
+          (t) => typeof t.risk_reward === 'number' && t.risk_reward >= 1.5
+        ).length;
+        precision = Math.round((highRRWins / wins.length) * 100);
+      }
+    }
+
+    const losses = monthTrades.filter((t) => t.status === 'loss');
+    let grit = 100;
+    if (losses.length > 0) {
+      const cleanLosses = losses.filter(
+        (t) =>
+          t.loss_type === 'good_loss' ||
+          (!t.loss_type && (!t.mistake_tags || t.mistake_tags.length === 0))
+      ).length;
+      grit = Math.round((cleanLosses / losses.length) * 100);
+    }
+
+    const consistentCount = monthTrades.filter(
+      (t) => t.is_rule_bypass !== true && Boolean(t.setup_tag?.trim())
+    ).length;
+    const consistency = Math.round((consistentCount / total) * 100);
+
+    return [
+      { label: 'Patience', score: patience, hint: 'No FOMO / Late Entry / Overtrading' },
+      { label: 'Precision', score: precision, hint: 'Execution stars or >=1.5R wins' },
+      { label: 'Grit', score: grit, hint: 'Clean / Good Losses' },
+      { label: 'Consistency', score: consistency, hint: 'No rule bypass + setup tagged' },
+    ];
+  }, [monthTrades]);
+
+  // 10. "The Mirror" (Inverse Habits)
+  const mirrorStats = useMemo(() => {
+    const worstMistake = mistakeStats
+      .slice()
+      .sort((a, b) => a.pnlImpact - b.pnlImpact)[0];
+    if (!worstMistake) return null;
+    const skipPnl = Number((netPnl - worstMistake.pnlImpact).toFixed(2));
+    const reversePnl = Number((netPnl - 2 * worstMistake.pnlImpact).toFixed(2));
+    return {
+      mistakeName: worstMistake.name,
+      count: worstMistake.count,
+      impact: worstMistake.pnlImpact,
+      skipPnl,
+      reversePnl,
+    };
+  }, [mistakeStats, netPnl]);
+
+  // 11. Coin Flip Challenge (1,000 Monte Carlo 50% coin-flip traders)
+  const coinFlipStats = useMemo(() => {
+    const closed = monthTrades.filter(
+      (t) => CLOSED_STATUSES.has(t.status) && getEffectivePnl(t, feeMode) !== null
+    );
+    if (closed.length < 3) return null;
+
+    const winPnls = closed
+      .filter((t) => (getEffectivePnl(t, feeMode) ?? 0) > 0)
+      .map((t) => getEffectivePnl(t, feeMode) as number);
+    const lossPnls = closed
+      .filter((t) => (getEffectivePnl(t, feeMode) ?? 0) < 0)
+      .map((t) => Math.abs(getEffectivePnl(t, feeMode) as number));
+
+    const avgWin =
+      winPnls.length > 0 ? winPnls.reduce((a, b) => a + b, 0) / winPnls.length : 100;
+    const avgLoss =
+      lossPnls.length > 0 ? lossPnls.reduce((a, b) => a + b, 0) / lossPnls.length : 100;
+
+    // Deterministic seeded PRNG (Mulberry32) so results don't flicker on unrelated re-renders
+    let seed = closed.length * 2654435761 + Math.round(Math.abs(netPnl) * 100);
+    const rand = () => {
+      seed |= 0;
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const trials = 1000;
+    let beaten = 0;
+    for (let i = 0; i < trials; i++) {
+      let simPnl = 0;
+      for (let j = 0; j < closed.length; j++) {
+        simPnl += rand() < 0.5 ? avgWin : -avgLoss;
+      }
+      if (netPnl > simPnl) beaten += 1;
+    }
+
+    const percentile = Math.round((beaten / trials) * 100);
+    return { percentile, tradeCount: closed.length };
+  }, [monthTrades, feeMode, netPnl]);
+
   const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
 
   return (
@@ -704,7 +844,7 @@ export function AnalyticsSection({
                   {selectedMonth === 'all' ? 'yet' : `in ${formatMonthLabel(selectedMonth)}`}
                 </p>
                 <p className="mt-1 text-xs text-[#787B86] max-w-xs">
-                  Mark trades as Win, Loss, or Breakeven and enter PnL to plot Actual vs. Disciplined equity.
+                  {personaCopy.emptyAnalyticsLine}
                 </p>
               </div>
             ) : (
@@ -1211,7 +1351,161 @@ export function AnalyticsSection({
         </div>
       </div>
 
-      {/* Row 4: GitHub-Style 12-Week Calendar Heatmap */}
+      {/* Row 4: Trader Skill Tree, The Mirror & Coin Flip Challenge */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+        {/* Trader Skill Tree (5 cols) */}
+        <div className="xl:col-span-5 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Swords className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+              <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                Trader Skill Tree
+              </h2>
+            </div>
+            <span className="text-[11px] text-[#787B86]">0–100 RPG Profile</span>
+          </div>
+
+          <div className="space-y-2.5">
+            {skillTree.map((skill) => {
+              const barColor =
+                skill.score >= 75
+                  ? 'bg-[#089981] dark:bg-[#26A69A]'
+                  : skill.score >= 45
+                    ? 'bg-[#2962FF]'
+                    : 'bg-[#F23645]';
+              return (
+                <div key={skill.label} title={skill.hint} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+                      {skill.label}
+                    </span>
+                    <span className="font-semibold tabular-nums text-[#787B86]">
+                      {skill.score}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded bg-[#F0F3FA] dark:bg-[#131722] overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${barColor}`}
+                      style={{ width: `${skill.score}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* The Mirror (Inverse Habits) (4 cols) */}
+        <div className="xl:col-span-4 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FlipHorizontal2 className="h-4 w-4 text-[#2962FF]" />
+              <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                The Mirror
+              </h2>
+            </div>
+            <span className="text-[11px] text-[#787B86]">Inverse Habits</span>
+          </div>
+
+          {!mirrorStats ? (
+            <p className="text-xs text-[#787B86]">
+              Tag mistake patterns on trades to see what happens when you skip or invert your worst habit.
+            </p>
+          ) : (
+            <div className="space-y-2.5 text-xs">
+              <p className="text-[#787B86] leading-relaxed">
+                Worst habit: <strong className="text-[#F23645]">{mirrorStats.mistakeName}</strong>{' '}
+                ({mirrorStats.count}x,{' '}
+                <span className={`font-semibold tabular-nums ${blurClass}`}>
+                  {formatCurrency(mirrorStats.impact)}
+                </span>
+                ).
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-2.5">
+                  <div className="text-[10px] uppercase tracking-wider text-[#787B86]">
+                    If Skipped
+                  </div>
+                  <div
+                    className={`mt-0.5 text-sm font-semibold tabular-nums ${blurClass} ${
+                      mirrorStats.skipPnl >= 0
+                        ? 'text-[#089981] dark:text-[#26A69A]'
+                        : 'text-[#F23645]'
+                    }`}
+                  >
+                    {formatCurrency(mirrorStats.skipPnl)}
+                  </div>
+                </div>
+                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-2.5">
+                  <div className="text-[10px] uppercase tracking-wider text-[#787B86]">
+                    If Reversed
+                  </div>
+                  <div
+                    className={`mt-0.5 text-sm font-semibold tabular-nums ${blurClass} ${
+                      mirrorStats.reversePnl >= 0
+                        ? 'text-[#089981] dark:text-[#26A69A]'
+                        : 'text-[#F23645]'
+                    }`}
+                  >
+                    {formatCurrency(mirrorStats.reversePnl)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Coin Flip Challenge (3 cols) */}
+        <div className="xl:col-span-3 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Dices className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+              <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                Coin Flip Challenge
+              </h2>
+            </div>
+          </div>
+
+          {!coinFlipStats ? (
+            <p className="text-xs text-[#787B86]">
+              Close at least 3 trades with PnL to benchmark against 1,000 random 50/50 coin-flip traders.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <div className="text-2xl font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC]">
+                {coinFlipStats.percentile}th{' '}
+                <span className="text-xs font-normal text-[#787B86]">percentile</span>
+              </div>
+              <p className="text-xs text-[#787B86] leading-relaxed">
+                Better than{' '}
+                <strong
+                  className={
+                    coinFlipStats.percentile >= 50
+                      ? 'text-[#089981] dark:text-[#26A69A]'
+                      : 'text-[#F23645]'
+                  }
+                >
+                  {coinFlipStats.percentile}%
+                </strong>{' '}
+                of 1,000 random coin flips over {coinFlipStats.tradeCount} trades.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Row 5: Hall of Fame / Chart Graveyard Gallery */}
+      <GallerySection
+        trades={trades}
+        feeMode={feeMode}
+        blurBalance={blurBalance}
+        rOnlyMode={rOnlyMode}
+        activeTab={galleryTab}
+        onChangeTab={onChangeGalleryTab}
+        onSelectTrade={onSelectTrade}
+      />
+
+      {/* Row 6: GitHub-Style 12-Week Calendar Heatmap */}
       <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">

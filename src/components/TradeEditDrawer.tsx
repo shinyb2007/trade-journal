@@ -3,13 +3,16 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
+  ImagePlus,
   Loader2,
   Plus,
   Save,
+  Share2,
   Star,
   X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { getStoredTimeMachineNote, setStoredTimeMachineNote } from '../lib/storage';
 import {
   EMOTION_PRESETS,
   MISTAKE_PRESETS,
@@ -51,7 +54,12 @@ export function TradeEditDrawer({
   const [whatWentWell, setWhatWentWell] = useState('');
   const [emotion, setEmotion] = useState<string | null>(null);
   const [executionStars, setExecutionStars] = useState<number | null>(null);
+  const [futureNote, setFutureNote] = useState('');
   const [twinsOpen, setTwinsOpen] = useState(false);
+
+  const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
+  const [afterUrl, setAfterUrl] = useState<string | null>(null);
+  const [sliderPct, setSliderPct] = useState(50);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,12 +92,40 @@ export function TradeEditDrawer({
       setWhatWentWell(trade.what_went_well ?? '');
       setEmotion(trade.emotion ?? null);
       setExecutionStars(trade.execution_stars ?? null);
+      setFutureNote(getStoredTimeMachineNote());
       setTwinsOpen(false);
+      setSliderPct(50);
       setError(null);
     }
   }, [trade]);
 
-  // Twin Trade Finder: up to 3 past trades sharing ticker and/or setup_tag
+  useEffect(() => {
+    let active = true;
+    setBeforeUrl(null);
+    setAfterUrl(null);
+
+    async function loadUrls() {
+      if (!trade) return;
+      if (trade.image_path) {
+        const { data } = await supabase.storage
+          .from('screenshots')
+          .createSignedUrl(trade.image_path, 3600);
+        if (active && data?.signedUrl) setBeforeUrl(data.signedUrl);
+      }
+      if (trade.exit_image_path) {
+        const { data } = await supabase.storage
+          .from('screenshots')
+          .createSignedUrl(trade.exit_image_path, 3600);
+        if (active && data?.signedUrl) setAfterUrl(data.signedUrl);
+      }
+    }
+
+    void loadUrls();
+    return () => {
+      active = false;
+    };
+  }, [trade]);
+
   const twinTrades = useMemo(() => {
     if (!trade) return [];
     const targetTicker = trade.ticker?.trim().toLowerCase() ?? '';
@@ -132,6 +168,111 @@ export function TradeEditDrawer({
     setMistakeTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
+  }
+
+  function handleAttachLocalExit(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAfterUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleExportTradeCard() {
+    if (!trade) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 960;
+    canvas.height = 540;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.fillStyle = '#F0F3FA';
+    ctx.fillRect(0, 0, 960, 540);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#E0E3EB';
+    ctx.lineWidth = 2;
+    ctx.fillRect(36, 36, 888, 468);
+    ctx.strokeRect(36, 36, 888, 468);
+
+    ctx.fillStyle = '#131722';
+    ctx.font = 'bold 34px Inter, sans-serif';
+    ctx.fillText(`${trade.ticker || 'TRADE'} ${trade.timeframe ? `· ${trade.timeframe}` : ''}`, 72, 102);
+
+    const dir = (trade.direction || '').toUpperCase();
+    ctx.fillStyle = dir === 'LONG' ? '#089981' : dir === 'SHORT' ? '#F23645' : '#787B86';
+    ctx.font = 'bold 20px Inter, sans-serif';
+    ctx.fillText(dir || 'SETUP', 72, 138);
+
+    const pnlStr = formatCurrency(trade.pnl);
+    ctx.fillStyle =
+      trade.pnl !== null && trade.pnl > 0
+        ? '#089981'
+        : trade.pnl !== null && trade.pnl < 0
+          ? '#F23645'
+          : '#131722';
+    ctx.font = 'bold 36px Inter, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(pnlStr, 888, 106);
+
+    ctx.fillStyle = '#787B86';
+    ctx.font = '600 18px Inter, sans-serif';
+    ctx.fillText((status || 'unset').toUpperCase(), 888, 138);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = '#E0E3EB';
+    ctx.beginPath();
+    ctx.moveTo(72, 168);
+    ctx.lineTo(888, 168);
+    ctx.stroke();
+
+    const metrics = [
+      ['ENTRY', formatPrice(trade.entry)],
+      ['STOP LOSS', formatPrice(trade.stop_loss)],
+      ['TAKE PROFIT', formatPrice(trade.take_profit)],
+      ['R:R', formatRatio(trade.risk_reward)],
+    ];
+    metrics.forEach(([label, val], idx) => {
+      const x = 72 + idx * 204;
+      ctx.fillStyle = '#787B86';
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText(label, x, 212);
+      ctx.fillStyle = '#131722';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText(val, x, 248);
+    });
+
+    const reflectionText =
+      whatWentWell.trim() || mistakeNotes.trim() || notes.trim() || 'Trade Journal execution log';
+    ctx.fillStyle = '#787B86';
+    ctx.font = '600 14px Inter, sans-serif';
+    ctx.fillText('REFLECTION', 72, 315);
+
+    ctx.fillStyle = '#131722';
+    ctx.font = '500 20px Inter, sans-serif';
+    const maxChars = 72;
+    const line1 = reflectionText.slice(0, maxChars);
+    const line2 = reflectionText.slice(maxChars, maxChars * 2);
+    ctx.fillText(line1, 72, 350);
+    if (line2) ctx.fillText(line2 + (reflectionText.length > maxChars * 2 ? '…' : ''), 72, 382);
+
+    ctx.fillStyle = '#787B86';
+    ctx.font = '500 15px Inter, sans-serif';
+    ctx.fillText(
+      `Trade Journal · ${trade.visible_date || formatDate(trade.created_at)}`,
+      72,
+      468
+    );
+
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `trade-card-${(trade.ticker || 'trade').toLowerCase()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -198,6 +339,9 @@ export function TradeEditDrawer({
         .single();
 
       if (updateError) throw updateError;
+      if (futureNote.trim()) {
+        setStoredTimeMachineNote(futureNote);
+      }
       onUpdated(data as Trade);
       onClose();
     } catch (err) {
@@ -236,13 +380,24 @@ export function TradeEditDrawer({
               {status}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleExportTradeCard}
+              title="Export Shareable Trade Card PNG"
+              className="inline-flex items-center gap-1 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-2.5 py-1 text-[11px] font-medium text-[#131722] dark:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+            >
+              <Share2 className="h-3 w-3 text-[#089981] dark:text-[#26A69A]" />
+              <span>Export Card</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -283,6 +438,76 @@ export function TradeEditDrawer({
                 <InfoCell label="Logged" value={formatDate(trade.created_at)} />
               </div>
             </div>
+
+            {/* Before / After Screenshot Comparison Slider */}
+            {(beforeUrl || afterUrl) && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
+                    Chart Before / After
+                  </h3>
+                  {beforeUrl && !afterUrl && (
+                    <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-medium text-[#2962FF] hover:underline">
+                      <ImagePlus className="h-3 w-3" />
+                      <span>Attach Exit Preview</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleAttachLocalExit(f);
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {beforeUrl && afterUrl ? (
+                  <div className="space-y-1.5">
+                    <div className="relative h-44 w-full overflow-hidden rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
+                      <img
+                        src={beforeUrl}
+                        alt="Entry chart"
+                        className="absolute inset-0 h-full w-full object-contain"
+                      />
+                      <div
+                        className="absolute inset-0 overflow-hidden"
+                        style={{ clipPath: `inset(0 0 0 ${sliderPct}%)` }}
+                      >
+                        <img
+                          src={afterUrl}
+                          alt="Exit chart"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <div
+                        className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[#2962FF]"
+                        style={{ left: `${sliderPct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] text-[#787B86]">
+                      <span>Before</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={sliderPct}
+                        onChange={(e) => setSliderPct(Number(e.target.value))}
+                        className="flex-1 accent-[#2962FF]"
+                      />
+                      <span>After</span>
+                    </div>
+                  </div>
+                ) : (
+                  <img
+                    src={beforeUrl || afterUrl || ''}
+                    alt="Trade chart"
+                    className="max-h-44 w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] object-contain bg-[#F8F9FD] dark:bg-[#131722]"
+                  />
+                )}
+              </div>
+            )}
 
             {/* Twin Trade Finder (Collapsible) */}
             <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
@@ -673,6 +898,23 @@ export function TradeEditDrawer({
                   onChange={(e) => setWhatWentWell(e.target.value)}
                   placeholder="Waited for confirmation, respected stop loss, scaled cleanly..."
                   className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none resize-y"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="drawer-future-note"
+                  className="block text-xs font-medium text-[#787B86] mb-1"
+                >
+                  Note to Future Me (before next trade)
+                </label>
+                <input
+                  id="drawer-future-note"
+                  type="text"
+                  value={futureNote}
+                  onChange={(e) => setFutureNote(e.target.value)}
+                  placeholder="e.g. Do not chase extended candles"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
                 />
               </div>
             </div>

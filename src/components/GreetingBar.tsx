@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  Award,
   CalendarOff,
   Check,
   Flame,
@@ -13,12 +14,15 @@ import {
   X,
 } from 'lucide-react';
 import type { DailyLog, Trade } from '../types/trade';
-import { getTradeDayKey, toLocalDayKey } from '../lib/analytics';
+import { getEffectivePnl, getTradeDayKey, toLocalDayKey } from '../lib/analytics';
+import { getPersonaCopy } from '../lib/personas';
 import {
   getStoredCustomQuotes,
   getStoredDailyRule,
   setStoredCustomQuotes,
   setStoredDailyRule,
+  type FeeMode,
+  type PersonaId,
 } from '../lib/storage';
 
 const DEFAULT_TRADER_QUOTES = [
@@ -36,12 +40,15 @@ const DEFAULT_RULE_PLACEHOLDER = 'Max 2 trades today. Wait for candle close.';
 
 interface GreetingBarProps {
   displayName: string;
+  persona: PersonaId;
+  feeMode: FeeMode;
   trades: Trade[];
   dailyLogs: DailyLog[];
   todayLog: DailyLog | null;
   yesterdayNote: string | null;
   syncedRuleVersion: number;
   onJumpToAnalytics: () => void;
+  onJumpToHallOfFame: () => void;
   onOpenCheckIn: () => void;
   onOpenOffDay: () => void;
   onOpenShutdown: () => void;
@@ -62,18 +69,39 @@ function getDayOfYearIndex(date: Date): number {
 
 export function GreetingBar({
   displayName,
+  persona,
+  feeMode,
   trades,
   dailyLogs,
   todayLog,
   yesterdayNote,
   syncedRuleVersion,
   onJumpToAnalytics,
+  onJumpToHallOfFame,
   onOpenCheckIn,
   onOpenOffDay,
   onOpenShutdown,
 }: GreetingBarProps) {
   const now = new Date();
   const greeting = getTimeGreeting(now);
+  const personaCopy = getPersonaCopy(persona);
+
+  const todayKeyStr = toLocalDayKey(now);
+  const todayPnlSum = useMemo(() => {
+    const todays = trades.filter((t) => getTradeDayKey(t) === todayKeyStr);
+    const pnls = todays
+      .map((t) => getEffectivePnl(t, feeMode))
+      .filter((v): v is number => v !== null);
+    if (pnls.length === 0) return null;
+    return pnls.reduce((a, b) => a + b, 0);
+  }, [trades, todayKeyStr, feeMode]);
+
+  const personaSubline =
+    todayPnlSum === null || todayPnlSum === 0
+      ? personaCopy.greetingNeutralDay
+      : todayPnlSum > 0
+        ? personaCopy.greetingGreenDay
+        : personaCopy.greetingRedDay;
 
   const [customQuotes, setCustomQuotes] = useState<string[]>(() => getStoredCustomQuotes());
   const allQuotes = useMemo(
@@ -181,6 +209,10 @@ export function GreetingBar({
             {displayName ? `, ${displayName}` : ''}
           </h2>
 
+          <span className="hidden sm:inline text-xs text-[#787B86] whitespace-nowrap">
+            {personaSubline}
+          </span>
+
           <span className="hidden sm:inline text-[#E0E3EB] dark:text-[#2A2E39]">|</span>
 
           {addingQuote ? (
@@ -272,6 +304,16 @@ export function GreetingBar({
           >
             <MoonStar className="h-3 w-3" />
             <span>End Day</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onJumpToHallOfFame}
+            title="Jump to Hall of Fame"
+            className="inline-flex items-center gap-1 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] px-2.5 py-1 text-xs font-medium text-[#089981] dark:text-[#26A69A] transition-colors"
+          >
+            <Award className="h-3 w-3" />
+            <span>Reset to Your Best</span>
           </button>
 
           <button
