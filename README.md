@@ -22,21 +22,25 @@
 
 ## Screenshots
 
-*Preview screenshots coming soon — capture with **Hide $** enabled.*
+### Dark Mode Workspace
 
-<!--
-| Workspace | Analytics |
-| :---: | :---: |
-| ![Dashboard Overview](assets/dashboard-overview.png) | ![Analytics Overview](assets/analytics-overview.png) |
+![Dark Mode Workspace](assets/photo_6147922217812039017_w.jpg)
 
-| Playbook & Timing | Manual Entry |
+| Overview: Disciplined Equity Curve & Rule Leak | Playbook & Timing Leaderboard |
 | :---: | :---: |
-| ![Playbook & Timing](assets/analytics-playbook.png) | ![Manual Entry](assets/manual-entry.png) |
+| ![Overview: Disciplined Equity Curve & Rule Leak](assets/photo_6147922217812039011_w.jpg) | ![Playbook & Timing Leaderboard](assets/photo_6147922217812039013_w.jpg) |
 
-| Market News Pulse | Risk Calculator |
+| Skill Tree, The Mirror & Coin Flip Challenge | Market News Pulse & Macro Calendar |
 | :---: | :---: |
-| ![Market News Pulse](assets/news-pulse.png) | ![Risk Calculator](assets/risk-calculator.png) |
--->
+| ![Skill Tree, The Mirror & Coin Flip Challenge](assets/photo_6147922217812039014_w.jpg) | ![Market News Pulse & Macro Calendar](assets/photo_6147922217812039018_w.jpg) |
+
+| Manual Trade Entry with Live R:R | AI Screenshot Extraction Modal |
+| :---: | :---: |
+| ![Manual Trade Entry with Live R:R](assets/photo_6147922217812039016_y.jpg) | ![AI Screenshot Extraction Modal](assets/photo_6147922217812039019_y.jpg) |
+
+| Risk & Reality Check Calculator | 5-Step First-Time Onboarding Tour |
+| :---: | :---: |
+| ![Risk & Reality Check Calculator](assets/photo_6147922217812039015_x.jpg) | ![5-Step First-Time Onboarding Tour](assets/photo_6147922217812039012_w.jpg) |
 
 ---
 
