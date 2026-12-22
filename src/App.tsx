@@ -4,9 +4,12 @@ import { Loader2, Newspaper } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import {
   getStoredDisplayName,
+  getStoredFeeMode,
   getStoredGeminiKey,
   getStoredTheme,
+  setStoredFeeMode,
   setStoredTheme,
+  type FeeMode,
   type ThemePreference,
 } from './lib/storage';
 import type { Trade } from './types/trade';
@@ -19,6 +22,7 @@ import { TradesTable } from './components/TradesTable';
 import { UploadScreenshotModal } from './components/UploadScreenshotModal';
 import { TradeEditDrawer } from './components/TradeEditDrawer';
 import { SettingsModal } from './components/SettingsModal';
+import { RiskCalculatorModal } from './components/RiskCalculatorModal';
 
 function resolveUserName(session: Session | null, customName: string): string {
   if (customName.trim()) return customName.trim();
@@ -45,10 +49,12 @@ export default function App() {
 
   const [activeNav, setActiveNav] = useState<NavSection>('journal');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [riskCalcOpen, setRiskCalcOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
   const [hasCustomGeminiKey, setHasCustomGeminiKey] = useState(() => Boolean(getStoredGeminiKey()));
   const [customDisplayName, setCustomDisplayName] = useState(() => getStoredDisplayName());
+  const [feeMode, setFeeMode] = useState<FeeMode>(() => getStoredFeeMode());
 
   const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
@@ -80,6 +86,11 @@ export default function App() {
   function handleChangeTheme(next: ThemePreference) {
     setTheme(next);
     setStoredTheme(next);
+  }
+
+  function handleChangeFeeMode(next: FeeMode) {
+    setFeeMode(next);
+    setStoredFeeMode(next);
   }
 
   useEffect(() => {
@@ -145,7 +156,6 @@ export default function App() {
     setActiveNav(nav);
     if (nav === 'news') return;
     const targetId = nav === 'analytics' ? 'analytics-section' : 'journal-section';
-    // Delay scroll slightly if switching back from News view
     requestAnimationFrame(() => {
       document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -173,6 +183,7 @@ export default function App() {
       <TopToolbar
         theme={theme}
         onChangeTheme={handleChangeTheme}
+        onOpenRiskCalc={() => setRiskCalcOpen(true)}
         onLogTrade={() => setUploadOpen(true)}
       />
 
@@ -214,16 +225,23 @@ export default function App() {
                 onJumpToAnalytics={() => handleSelectNav('analytics')}
               />
 
-              <SummaryCards trades={trades} />
+              <SummaryCards
+                trades={trades}
+                feeMode={feeMode}
+                onChangeFeeMode={handleChangeFeeMode}
+              />
 
               <AnalyticsSection
                 trades={trades}
+                feeMode={feeMode}
+                onChangeFeeMode={handleChangeFeeMode}
                 resolvedTheme={resolvedTheme}
                 onSelectTrade={(trade) => setSelectedTrade(trade)}
               />
 
               <TradesTable
                 trades={trades}
+                feeMode={feeMode}
                 loading={tradesLoading}
                 error={tradesError}
                 onSelectTrade={(trade) => setSelectedTrade(trade)}
@@ -244,8 +262,16 @@ export default function App() {
 
       <TradeEditDrawer
         trade={selectedTrade}
+        allTrades={trades}
         onClose={() => setSelectedTrade(null)}
         onUpdated={handleTradeUpdated}
+      />
+
+      <RiskCalculatorModal
+        isOpen={riskCalcOpen}
+        trades={trades}
+        feeMode={feeMode}
+        onClose={() => setRiskCalcOpen(false)}
       />
 
       <SettingsModal

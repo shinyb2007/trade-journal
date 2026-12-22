@@ -8,6 +8,8 @@ import {
   Upload,
 } from 'lucide-react';
 import type { Trade, TradeStatus } from '../types/trade';
+import type { FeeMode } from '../lib/storage';
+import { detectTiltTradeIds, getEffectivePnl } from '../lib/analytics';
 import {
   STATUS_OPTIONS,
   formatCurrency,
@@ -20,6 +22,7 @@ import {
 
 interface TradesTableProps {
   trades: Trade[];
+  feeMode: FeeMode;
   loading: boolean;
   error: string | null;
   onSelectTrade: (trade: Trade) => void;
@@ -29,6 +32,7 @@ interface TradesTableProps {
 
 export function TradesTable({
   trades,
+  feeMode,
   loading,
   error,
   onSelectTrade,
@@ -38,6 +42,8 @@ export function TradesTable({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeStatus>('all');
 
+  const tiltTradeIds = useMemo(() => detectTiltTradeIds(trades), [trades]);
+
   const filteredTrades = useMemo(() => {
     const q = search.trim().toLowerCase();
     return trades.filter((t) => {
@@ -45,9 +51,10 @@ export function TradesTable({
       if (!q) return true;
       const inTicker = t.ticker?.toLowerCase().includes(q) ?? false;
       const inTf = t.timeframe?.toLowerCase().includes(q) ?? false;
+      const inSetup = t.setup_tag?.toLowerCase().includes(q) ?? false;
       const inNotes = t.notes?.toLowerCase().includes(q) ?? false;
       const inTags = (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q));
-      return inTicker || inTf || inNotes || inTags;
+      return inTicker || inTf || inSetup || inNotes || inTags;
     });
   }, [trades, search, statusFilter]);
 
@@ -111,7 +118,7 @@ export function TradesTable({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ticker, tag, notes..."
+              placeholder="Search ticker, setup, tag..."
               className="w-full sm:w-56 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-8 pr-3 py-1.5 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/70 focus:border-[#089981] focus:outline-none"
             />
           </div>
@@ -138,7 +145,7 @@ export function TradesTable({
           </p>
           <p className="mt-1 text-xs text-[#787B86]">
             {trades.length === 0
-              ? 'Upload a chart screenshot to extract levels and log your first trade.'
+              ? 'Click + Log Trade to upload a chart screenshot and log your first trade.'
               : 'Try clearing your search or switching the status filter.'}
           </p>
           {trades.length === 0 && (
@@ -148,7 +155,7 @@ export function TradesTable({
               className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] text-white font-medium text-xs px-3.5 py-2 transition-colors"
             >
               <Upload className="h-3.5 w-3.5" />
-              Upload Screenshot
+              Log Trade
             </button>
           )}
         </div>
@@ -165,8 +172,10 @@ export function TradesTable({
                 <th className="py-2.5 px-3 text-right">R:R</th>
                 <th className="py-2.5 px-3 text-right">Move %</th>
                 <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">PnL</th>
-                <th className="py-2.5 px-3">Tags</th>
+                <th className="py-2.5 px-3 text-right">
+                  {feeMode === 'net' ? 'Net PnL' : 'PnL'}
+                </th>
+                <th className="py-2.5 px-3">Setup / Tags</th>
                 <th className="py-2.5 pl-3 pr-4 text-right">Date</th>
               </tr>
             </thead>
@@ -174,10 +183,12 @@ export function TradesTable({
               {filteredTrades.map((trade) => {
                 const isLong = trade.direction?.toLowerCase() === 'long';
                 const isShort = trade.direction?.toLowerCase() === 'short';
+                const displayPnl = getEffectivePnl(trade, feeMode);
+                const isTilt = tiltTradeIds.has(trade.id);
                 const pnlColor =
-                  trade.pnl === null || trade.pnl === 0
+                  displayPnl === null || displayPnl === 0
                     ? 'text-[#131722] dark:text-[#D1D4DC]'
-                    : trade.pnl > 0
+                    : displayPnl > 0
                       ? 'text-[#089981] dark:text-[#26A69A]'
                       : 'text-[#F23645]';
 
@@ -188,7 +199,7 @@ export function TradesTable({
                     className="group cursor-pointer hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40 transition-colors"
                   >
                     <td className="py-2.5 pl-4 pr-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <span className="font-semibold text-[#131722] dark:text-[#D1D4DC] group-hover:text-[#089981] dark:group-hover:text-[#26A69A] transition-colors">
                           {trade.ticker || 'UNKNOWN'}
                         </span>
@@ -204,6 +215,14 @@ export function TradesTable({
                           >
                             <AlertTriangle className="h-3 w-3" />
                             Review
+                          </span>
+                        )}
+                        {isTilt && (
+                          <span
+                            title="Logged within 15m of a previous loss"
+                            className="inline-flex items-center rounded bg-[#FDECEF] dark:bg-[#F23645]/15 border border-[#F23645]/30 px-1.5 py-0.5 text-[10px] font-semibold text-[#F23645]"
+                          >
+                            Tilt?
                           </span>
                         )}
                       </div>
@@ -258,13 +277,18 @@ export function TradesTable({
                     <td
                       className={`py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap ${pnlColor}`}
                     >
-                      {formatCurrency(trade.pnl)}
+                      {formatCurrency(displayPnl)}
                     </td>
 
-                    <td className="py-2.5 px-3 max-w-[180px]">
-                      {trade.tags && trade.tags.length > 0 ? (
+                    <td className="py-2.5 px-3 max-w-[190px]">
+                      {trade.setup_tag || (trade.tags && trade.tags.length > 0) ? (
                         <div className="flex items-center gap-1 flex-wrap">
-                          {trade.tags.slice(0, 2).map((tag) => (
+                          {trade.setup_tag && (
+                            <span className="rounded bg-[#E3ECFF] dark:bg-[#2962FF]/20 border border-[#2962FF]/20 px-1.5 py-0.5 text-[11px] font-medium text-[#2962FF] dark:text-[#5B8DEF]">
+                              {trade.setup_tag}
+                            </span>
+                          )}
+                          {(trade.tags ?? []).slice(0, 2).map((tag) => (
                             <span
                               key={tag}
                               className="rounded bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] px-1.5 py-0.5 text-[11px] text-[#131722] dark:text-[#D1D4DC]"
@@ -272,9 +296,9 @@ export function TradesTable({
                               {tag}
                             </span>
                           ))}
-                          {trade.tags.length > 2 && (
+                          {(trade.tags?.length ?? 0) > 2 && (
                             <span className="text-[11px] text-[#787B86] tabular-nums">
-                              +{trade.tags.length - 2}
+                              +{(trade.tags?.length ?? 0) - 2}
                             </span>
                           )}
                         </div>

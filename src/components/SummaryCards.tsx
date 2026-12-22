@@ -1,11 +1,15 @@
 import type { Trade } from '../types/trade';
+import type { FeeMode } from '../lib/storage';
+import { getEffectivePnl } from '../lib/analytics';
 import { formatCurrency } from '../lib/format';
 
 interface SummaryCardsProps {
   trades: Trade[];
+  feeMode: FeeMode;
+  onChangeFeeMode: (mode: FeeMode) => void;
 }
 
-export function SummaryCards({ trades }: SummaryCardsProps) {
+export function SummaryCards({ trades, feeMode, onChangeFeeMode }: SummaryCardsProps) {
   const totalTrades = trades.length;
 
   const wins = trades.filter((t) => t.status === 'win').length;
@@ -20,8 +24,8 @@ export function SummaryCards({ trades }: SummaryCardsProps) {
     rrValues.length > 0 ? rrValues.reduce((acc, v) => acc + v, 0) / rrValues.length : null;
 
   const pnlValues = trades
-    .map((t) => t.pnl)
-    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    .map((t) => getEffectivePnl(t, feeMode))
+    .filter((v): v is number => v !== null);
   const hasPnl = pnlValues.length > 0;
   const totalPnl = hasPnl ? pnlValues.reduce((acc, v) => acc + v, 0) : null;
 
@@ -49,8 +53,34 @@ export function SummaryCards({ trades }: SummaryCardsProps) {
       </div>
 
       <div className="px-5 py-4">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
-          Net PnL
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
+            {feeMode === 'net' ? 'Net PnL' : 'Gross PnL'}
+          </span>
+          <div className="inline-flex rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F0F3FA] dark:bg-[#131722] p-0.5 text-[10px] font-medium">
+            <button
+              type="button"
+              onClick={() => onChangeFeeMode('gross')}
+              className={`rounded px-1.5 py-0.5 transition-colors ${
+                feeMode === 'gross'
+                  ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC]'
+                  : 'text-[#787B86]'
+              }`}
+            >
+              Gross
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeFeeMode('net')}
+              className={`rounded px-1.5 py-0.5 transition-colors ${
+                feeMode === 'net'
+                  ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC]'
+                  : 'text-[#787B86]'
+              }`}
+            >
+              Net
+            </button>
+          </div>
         </div>
         <div className="mt-1 flex items-baseline gap-2">
           <span className={`text-2xl font-semibold tracking-tight tabular-nums ${pnlColorClass}`}>

@@ -1,11 +1,21 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { AlertTriangle, Loader2, Plus, Save, Star, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
+  Plus,
+  Save,
+  Star,
+  X,
+} from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   EMOTION_PRESETS,
   MISTAKE_PRESETS,
   SETUP_TAG_PRESETS,
   STATUS_OPTIONS,
+  formatCurrency,
   formatDate,
   formatPercent,
   formatPrice,
@@ -16,13 +26,22 @@ import type { Trade, TradeStatus } from '../types/trade';
 
 interface TradeEditDrawerProps {
   trade: Trade | null;
+  allTrades: Trade[];
   onClose: () => void;
   onUpdated: (updated: Trade) => void;
 }
 
-export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerProps) {
+export function TradeEditDrawer({
+  trade,
+  allTrades,
+  onClose,
+  onUpdated,
+}: TradeEditDrawerProps) {
   const [status, setStatus] = useState<TradeStatus>('unset');
+  const [lossType, setLossType] = useState<'good_loss' | 'bad_loss' | null>(null);
   const [pnlInput, setPnlInput] = useState('');
+  const [feeInput, setFeeInput] = useState('');
+  const [holdMinutesInput, setHoldMinutesInput] = useState('');
   const [setupTag, setSetupTag] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState('');
@@ -32,6 +51,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
   const [whatWentWell, setWhatWentWell] = useState('');
   const [emotion, setEmotion] = useState<string | null>(null);
   const [executionStars, setExecutionStars] = useState<number | null>(null);
+  const [twinsOpen, setTwinsOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +59,22 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
   useEffect(() => {
     if (trade) {
       setStatus(trade.status || 'unset');
+      setLossType(
+        trade.loss_type === 'good_loss' || trade.loss_type === 'bad_loss'
+          ? trade.loss_type
+          : null
+      );
       setPnlInput(trade.pnl !== null && trade.pnl !== undefined ? String(trade.pnl) : '');
+      setFeeInput(
+        trade.fee_amount !== null && trade.fee_amount !== undefined
+          ? String(trade.fee_amount)
+          : ''
+      );
+      setHoldMinutesInput(
+        trade.hold_minutes !== null && trade.hold_minutes !== undefined
+          ? String(trade.hold_minutes)
+          : ''
+      );
       setSetupTag(trade.setup_tag ?? '');
       setTags(Array.isArray(trade.tags) ? trade.tags : []);
       setTagDraft('');
@@ -49,9 +84,29 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
       setWhatWentWell(trade.what_went_well ?? '');
       setEmotion(trade.emotion ?? null);
       setExecutionStars(trade.execution_stars ?? null);
+      setTwinsOpen(false);
       setError(null);
     }
   }, [trade]);
+
+  // Twin Trade Finder: up to 3 past trades sharing ticker and/or setup_tag
+  const twinTrades = useMemo(() => {
+    if (!trade) return [];
+    const targetTicker = trade.ticker?.trim().toLowerCase() ?? '';
+    const targetSetup = (setupTag || trade.setup_tag || '').trim().toLowerCase();
+    if (!targetTicker && !targetSetup) return [];
+
+    return allTrades
+      .filter((other) => {
+        if (other.id === trade.id) return false;
+        const sameTicker =
+          Boolean(targetTicker) && other.ticker?.trim().toLowerCase() === targetTicker;
+        const sameSetup =
+          Boolean(targetSetup) && other.setup_tag?.trim().toLowerCase() === targetSetup;
+        return sameTicker || sameSetup;
+      })
+      .slice(0, 3);
+  }, [trade, allTrades, setupTag]);
 
   if (!trade) return null;
 
@@ -95,6 +150,26 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
       parsedPnl = n;
     }
 
+    let parsedFee: number | null = null;
+    if (feeInput.trim() !== '') {
+      const f = Number(feeInput.trim());
+      if (!Number.isFinite(f) || f < 0) {
+        setError('Fee must be a non-negative number.');
+        return;
+      }
+      parsedFee = f;
+    }
+
+    let parsedHold: number | null = null;
+    if (holdMinutesInput.trim() !== '') {
+      const h = Number(holdMinutesInput.trim());
+      if (!Number.isFinite(h) || h < 0) {
+        setError('Hold time must be a non-negative number of minutes.');
+        return;
+      }
+      parsedHold = Math.round(h);
+    }
+
     const pendingTag = tagDraft.trim().replace(/^,+|,+$/g, '');
     const finalTags =
       pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags;
@@ -105,7 +180,10 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
         .from('trades')
         .update({
           status,
+          loss_type: status === 'loss' ? lossType : null,
           pnl: parsedPnl,
+          fee_amount: parsedFee,
+          hold_minutes: parsedHold,
           setup_tag: setupTag.trim() || null,
           tags: finalTags,
           notes: notes.trim(),
@@ -206,9 +284,81 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
               </div>
             </div>
 
+            {/* Twin Trade Finder (Collapsible) */}
+            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
+              <button
+                type="button"
+                onClick={() => setTwinsOpen((v) => !v)}
+                className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
+              >
+                <span className="flex items-center gap-1.5">
+                  {twinsOpen ? (
+                    <ChevronDown className="h-3.5 w-3.5 text-[#787B86]" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 text-[#787B86]" />
+                  )}
+                  <span>Twin Trade Finder</span>
+                </span>
+                <span className="text-[11px] text-[#787B86] tabular-nums">
+                  {twinTrades.length} match{twinTrades.length === 1 ? '' : 'es'}
+                </span>
+              </button>
+
+              {twinsOpen && (
+                <div className="px-3 pb-2.5 pt-1 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2">
+                  {twinTrades.length === 0 ? (
+                    <p className="text-[11px] text-[#787B86] py-1">
+                      No past trades with the same ticker or setup tag yet.
+                    </p>
+                  ) : (
+                    twinTrades.map((twin) => {
+                      const twinNote =
+                        twin.what_went_well || twin.mistake_notes || twin.notes || '';
+                      return (
+                        <div
+                          key={twin.id}
+                          className="rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 text-[11px] space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                              {twin.ticker || 'TRADE'}
+                              {twin.setup_tag ? ` · ${twin.setup_tag}` : ''}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`rounded border px-1.5 py-0.5 text-[10px] capitalize ${getStatusBadgeClasses(
+                                  twin.status
+                                )}`}
+                              >
+                                {twin.status}
+                              </span>
+                              <span
+                                className={`font-semibold tabular-nums ${
+                                  twin.pnl !== null && twin.pnl > 0
+                                    ? 'text-[#089981] dark:text-[#26A69A]'
+                                    : twin.pnl !== null && twin.pnl < 0
+                                      ? 'text-[#F23645]'
+                                      : 'text-[#787B86]'
+                                }`}
+                              >
+                                {formatCurrency(twin.pnl)}
+                              </span>
+                            </div>
+                          </div>
+                          {twinNote && (
+                            <p className="text-[#787B86] line-clamp-2">{twinNote}</p>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
             <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
 
-            {/* Outcome, PnL & Setup Tag */}
+            {/* Outcome, Loss Type, PnL, Fee, Hold Time */}
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-2">
@@ -219,7 +369,10 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                     <button
                       key={opt.value}
                       type="button"
-                      onClick={() => setStatus(opt.value)}
+                      onClick={() => {
+                        setStatus(opt.value);
+                        if (opt.value !== 'loss') setLossType(null);
+                      }}
                       className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                         status === opt.value
                           ? 'border-[#089981] bg-[#089981] text-white dark:border-[#26A69A] dark:bg-[#26A69A]'
@@ -232,7 +385,43 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {status === 'loss' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
+                    Loss Classification
+                  </label>
+                  <div className="inline-flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLossType(lossType === 'good_loss' ? null : 'good_loss')
+                      }
+                      className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                        lossType === 'good_loss'
+                          ? 'border-[#089981] bg-[#E6F5F2] text-[#089981] dark:border-[#26A69A] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                          : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                      }`}
+                    >
+                      Good Loss
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLossType(lossType === 'bad_loss' ? null : 'bad_loss')
+                      }
+                      className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                        lossType === 'bad_loss'
+                          ? 'border-[#F23645]/40 bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15'
+                          : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                      }`}
+                    >
+                      Bad Loss
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label htmlFor="trade-pnl" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                     PnL ($)
@@ -243,39 +432,68 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                     step="any"
                     value={pnlInput}
                     onChange={(e) => setPnlInput(e.target.value)}
-                    placeholder="e.g. 245.50 or -100"
-                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                    placeholder="245.50"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-xs tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
-                    Execution Rating
+                  <label htmlFor="trade-fee" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
+                    Fee ($)
                   </label>
-                  <div className="flex items-center gap-1.5 pt-0.5">
-                    {[1, 2, 3].map((stars) => {
-                      const filled = executionStars !== null && stars <= executionStars;
-                      return (
-                        <button
-                          key={stars}
-                          type="button"
-                          onClick={() =>
-                            setExecutionStars(executionStars === stars ? null : stars)
-                          }
-                          aria-label={`${stars} star execution`}
-                          className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-2 hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
-                        >
-                          <Star
-                            className={`h-4 w-4 ${
-                              filled
-                                ? 'fill-[#F59E0B] text-[#F59E0B]'
-                                : 'text-[#787B86]'
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <input
+                    id="trade-fee"
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={feeInput}
+                    onChange={(e) => setFeeInput(e.target.value)}
+                    placeholder="4.50"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-xs tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="trade-hold" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
+                    Hold (min)
+                  </label>
+                  <input
+                    id="trade-hold"
+                    type="number"
+                    min="0"
+                    value={holdMinutesInput}
+                    onChange={(e) => setHoldMinutesInput(e.target.value)}
+                    placeholder="45"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-xs tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
+                  Execution Rating
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3].map((stars) => {
+                    const filled = executionStars !== null && stars <= executionStars;
+                    return (
+                      <button
+                        key={stars}
+                        type="button"
+                        onClick={() =>
+                          setExecutionStars(executionStars === stars ? null : stars)
+                        }
+                        aria-label={`${stars} star execution`}
+                        className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-2 hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            filled ? 'fill-[#F59E0B] text-[#F59E0B]' : 'text-[#787B86]'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

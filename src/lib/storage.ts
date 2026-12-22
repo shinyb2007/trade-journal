@@ -3,8 +3,10 @@ const THEME_STORAGE_KEY = 'trade_journal_theme';
 const DISPLAY_NAME_STORAGE_KEY = 'trade_journal_display_name';
 const DAILY_RULE_STORAGE_KEY = 'trade_journal_daily_rule';
 const CUSTOM_QUOTES_STORAGE_KEY = 'trade_journal_custom_quotes';
+const FEE_MODE_STORAGE_KEY = 'trade_journal_fee_mode';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
+export type FeeMode = 'gross' | 'net';
 
 export function getStoredGeminiKey(): string {
   try {
@@ -104,6 +106,23 @@ export function setStoredCustomQuotes(quotes: string[]): void {
   try {
     const cleaned = quotes.map((q) => q.trim()).filter(Boolean);
     localStorage.setItem(CUSTOM_QUOTES_STORAGE_KEY, JSON.stringify(cleaned));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredFeeMode(): FeeMode {
+  try {
+    const v = localStorage.getItem(FEE_MODE_STORAGE_KEY);
+    return v === 'net' ? 'net' : 'gross';
+  } catch {
+    return 'gross';
+  }
+}
+
+export function setStoredFeeMode(mode: FeeMode): void {
+  try {
+    localStorage.setItem(FEE_MODE_STORAGE_KEY, mode);
   } catch {
     // Ignore storage errors
   }

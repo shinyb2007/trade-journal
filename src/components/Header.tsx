@@ -1,6 +1,7 @@
 import {
   BarChart3,
   BookOpen,
+  Calculator,
   LogOut,
   Monitor,
   Moon,
@@ -16,10 +17,16 @@ export type NavSection = 'journal' | 'analytics' | 'news';
 interface TopToolbarProps {
   theme: ThemePreference;
   onChangeTheme: (theme: ThemePreference) => void;
+  onOpenRiskCalc: () => void;
   onLogTrade: () => void;
 }
 
-export function TopToolbar({ theme, onChangeTheme, onLogTrade }: TopToolbarProps) {
+export function TopToolbar({
+  theme,
+  onChangeTheme,
+  onOpenRiskCalc,
+  onLogTrade,
+}: TopToolbarProps) {
   return (
     <header className="sticky top-0 z-30 h-12 bg-white dark:bg-[#1E222D] border-b border-[#E0E3EB] dark:border-[#2A2E39] px-3 sm:px-4 flex items-center justify-between gap-3">
       {/* Left: Brand + Synced indicator */}
@@ -46,8 +53,18 @@ export function TopToolbar({ theme, onChangeTheme, onLogTrade }: TopToolbarProps
         </div>
       </div>
 
-      {/* Right: ONLY 3-way Theme Switcher + "+ Log Trade" */}
+      {/* Right: Calculator icon + 3-way Theme Switcher + "+ Log Trade" */}
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenRiskCalc}
+          title="Risk & Position Size Calculator"
+          aria-label="Risk Calculator"
+          className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+        >
+          <Calculator className="h-3.5 w-3.5" />
+        </button>
+
         <div
           role="group"
           aria-label="Theme preference"

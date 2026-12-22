@@ -67,7 +67,10 @@ export function UploadScreenshotModal({
 
   // Pre-Save Review & Tag state
   const [outcome, setOutcome] = useState<Exclude<TradeStatus, 'unset'>>('open');
+  const [lossType, setLossType] = useState<'good_loss' | 'bad_loss' | null>(null);
   const [pnlInput, setPnlInput] = useState('');
+  const [feeInput, setFeeInput] = useState('');
+  const [holdMinutesInput, setHoldMinutesInput] = useState('');
   const [setupTag, setSetupTag] = useState('');
   const [mistakeTags, setMistakeTags] = useState<string[]>([]);
   const [emotion, setEmotion] = useState<string | null>(null);
@@ -88,7 +91,10 @@ export function UploadScreenshotModal({
     setDimensions(null);
     setResult(null);
     setOutcome('open');
+    setLossType(null);
     setPnlInput('');
+    setFeeInput('');
+    setHoldMinutesInput('');
     setSetupTag('');
     setMistakeTags([]);
     setEmotion(null);
@@ -242,6 +248,26 @@ export function UploadScreenshotModal({
       parsedPnl = n;
     }
 
+    let parsedFee: number | null = null;
+    if (feeInput.trim() !== '') {
+      const f = Number(feeInput.trim());
+      if (!Number.isFinite(f) || f < 0) {
+        setError('Fee must be a non-negative number.');
+        return;
+      }
+      parsedFee = f;
+    }
+
+    let parsedHold: number | null = null;
+    if (holdMinutesInput.trim() !== '') {
+      const h = Number(holdMinutesInput.trim());
+      if (!Number.isFinite(h) || h < 0) {
+        setError('Hold time must be a non-negative number of minutes.');
+        return;
+      }
+      parsedHold = Math.round(h);
+    }
+
     setSavingTagging(true);
     try {
       let targetTradeId = result.tradeId;
@@ -268,7 +294,10 @@ export function UploadScreenshotModal({
         .from('trades')
         .update({
           status: outcome,
+          loss_type: outcome === 'loss' ? lossType : null,
           pnl: parsedPnl,
+          fee_amount: parsedFee,
+          hold_minutes: parsedHold,
           setup_tag: setupTag.trim() || null,
           mistake_tags: mistakeTags,
           emotion,
@@ -501,49 +530,128 @@ export function UploadScreenshotModal({
                 </div>
               )}
 
-              {/* Outcome + Optional PnL */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                <div className={isClosedOutcome ? 'sm:col-span-8' : 'sm:col-span-12'}>
-                  <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
-                    Outcome
-                  </label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {PRE_SAVE_OUTCOMES.map((opt) => (
+              {/* Outcome + Optional PnL + Good/Bad Loss + Fee + Hold Time */}
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div className={isClosedOutcome ? 'sm:col-span-8' : 'sm:col-span-12'}>
+                    <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
+                      Outcome
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRE_SAVE_OUTCOMES.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setOutcome(opt.value);
+                            if (opt.value !== 'loss') setLossType(null);
+                          }}
+                          className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                            outcome === opt.value
+                              ? 'border-[#089981] bg-[#089981] text-white dark:border-[#26A69A] dark:bg-[#26A69A]'
+                              : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {isClosedOutcome && (
+                    <div className="sm:col-span-4">
+                      <label
+                        htmlFor="presave-pnl"
+                        className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5"
+                      >
+                        PnL ($)
+                      </label>
+                      <input
+                        id="presave-pnl"
+                        type="number"
+                        step="any"
+                        value={pnlInput}
+                        onChange={(e) => setPnlInput(e.target.value)}
+                        placeholder="e.g. 240 or -100"
+                        className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-1.5 text-xs tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {outcome === 'loss' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
+                      Loss Classification
+                    </label>
+                    <div className="inline-flex gap-1.5">
                       <button
-                        key={opt.value}
                         type="button"
-                        onClick={() => setOutcome(opt.value)}
-                        className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                          outcome === opt.value
-                            ? 'border-[#089981] bg-[#089981] text-white dark:border-[#26A69A] dark:bg-[#26A69A]'
+                        onClick={() =>
+                          setLossType(lossType === 'good_loss' ? null : 'good_loss')
+                        }
+                        className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                          lossType === 'good_loss'
+                            ? 'border-[#089981] bg-[#E6F5F2] text-[#089981] dark:border-[#26A69A] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
                             : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
                         }`}
                       >
-                        {opt.label}
+                        Good Loss (Followed Plan)
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLossType(lossType === 'bad_loss' ? null : 'bad_loss')
+                        }
+                        className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                          lossType === 'bad_loss'
+                            ? 'border-[#F23645]/40 bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15'
+                            : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                        }`}
+                      >
+                        Bad Loss (Broke Rules)
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
-                {isClosedOutcome && (
-                  <div className="sm:col-span-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
                     <label
-                      htmlFor="presave-pnl"
-                      className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5"
+                      htmlFor="presave-fee"
+                      className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1"
                     >
-                      PnL ($)
+                      Fee ($)
                     </label>
                     <input
-                      id="presave-pnl"
+                      id="presave-fee"
                       type="number"
                       step="any"
-                      value={pnlInput}
-                      onChange={(e) => setPnlInput(e.target.value)}
-                      placeholder="e.g. 240 or -100"
+                      min="0"
+                      value={feeInput}
+                      onChange={(e) => setFeeInput(e.target.value)}
+                      placeholder="e.g. 4.50"
                       className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-1.5 text-xs tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                     />
                   </div>
-                )}
+                  <div>
+                    <label
+                      htmlFor="presave-hold"
+                      className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1"
+                    >
+                      Hold Time (min)
+                    </label>
+                    <input
+                      id="presave-hold"
+                      type="number"
+                      min="0"
+                      value={holdMinutesInput}
+                      onChange={(e) => setHoldMinutesInput(e.target.value)}
+                      placeholder="e.g. 45"
+                      className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-1.5 text-xs tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Setup Tag */}
