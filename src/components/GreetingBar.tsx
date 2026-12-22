@@ -189,7 +189,7 @@ export function GreetingBar({
   const activeQuote = allQuotes[quoteIdx % allQuotes.length] ?? DEFAULT_TRADER_QUOTES[0];
 
   return (
-    <section className="bg-[#089981]/5 dark:bg-[#26A69A]/10 border-l-4 border-[#089981] dark:border-[#26A69A] rounded-r-lg px-4 py-3 space-y-2">
+    <section className="bg-white dark:bg-[#161B22] border border-[#E0E3EB] dark:border-[#2A2E39] border-l-2 border-l-[#089981] rounded-lg px-4 py-3 space-y-2">
       {/* Row 1: Greeting + Persona Sub-line + Rotating Quote + Streak Pill */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
         <div className="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">

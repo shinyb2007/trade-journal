@@ -17,6 +17,7 @@ interface SettingsModalProps {
   onKeyChanged: (hasKey: boolean) => void;
   onDisplayNameChanged: (name: string) => void;
   onPersonaChanged: (persona: PersonaId) => void;
+  onReplayTour: () => void;
 }
 
 const PERSONA_IDS: PersonaId[] = ['zen_monk', 'strict_coach', 'brutal_roaster'];
@@ -27,6 +28,7 @@ export function SettingsModal({
   onKeyChanged,
   onDisplayNameChanged,
   onPersonaChanged,
+  onReplayTour,
 }: SettingsModalProps) {
   const [displayName, setDisplayName] = useState('');
   const [persona, setPersona] = useState<PersonaId>('strict_coach');
@@ -190,15 +192,28 @@ export function SettingsModal({
           )}
 
           <div className="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              onClick={handleClear}
-              disabled={!apiKey}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#FDECEF] dark:hover:bg-[#F23645]/15 hover:text-[#F23645] disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-medium text-[#787B86] transition-colors"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              Clear Key
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={!apiKey}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#FDECEF] dark:hover:bg-[#F23645]/15 hover:text-[#F23645] disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-medium text-[#787B86] transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear Key
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onReplayTour();
+                }}
+                className="text-xs font-medium text-[#2962FF] hover:underline"
+              >
+                Replay Tour
+              </button>
+            </div>
 
             <div className="flex items-center gap-2">
               <button

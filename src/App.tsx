@@ -8,12 +8,14 @@ import {
   getStoredDisplayName,
   getStoredFeeMode,
   getStoredGeminiKey,
+  getStoredOnboardingDone,
   getStoredPersona,
   getStoredROnlyMode,
   getStoredTheme,
   setStoredBlurBalance,
   setStoredCooldownUntil,
   setStoredFeeMode,
+  setStoredOnboardingDone,
   setStoredPersona,
   setStoredROnlyMode,
   setStoredTheme,
@@ -41,6 +43,7 @@ import { ShutdownModal } from './components/ShutdownModal';
 import { CommandBar } from './components/CommandBar';
 import { CheatSheetDrawer } from './components/CheatSheetDrawer';
 import { NewsSection } from './components/NewsSection';
+import { OnboardingTour } from './components/OnboardingTour';
 import type { GalleryTab } from './components/GallerySection';
 
 function resolveUserName(session: Session | null, customName: string): string {
@@ -80,6 +83,7 @@ export default function App() {
   const [shutdownOpen, setShutdownOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => !getStoredOnboardingDone());
   const [syncedRuleVersion, setSyncedRuleVersion] = useState(0);
 
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
@@ -430,7 +434,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F0F3FA] dark:bg-[#131722] text-[#131722] dark:text-[#D1D4DC]">
+    <div className="min-h-screen bg-[#F0F3FA] dark:bg-[#0F131A] text-[#131722] dark:text-[#D1D4DC]">
       <TopToolbar
         activeNav={activeNav}
         theme={theme}
@@ -448,11 +452,14 @@ export default function App() {
         hasCustomGeminiKey={hasCustomGeminiKey}
         userEmail={session.user.email}
         onSelectNav={handleSelectNav}
+        onOpenRiskCalc={() => setRiskCalcOpen(true)}
+        onOpenCheatSheet={() => setCheatSheetOpen(true)}
+        onOpenCommandBar={() => setCommandOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onSignOut={handleSignOut}
       />
 
-      <div className="print-container lg:pl-44 pb-16 lg:pb-0">
+      <div className="print-container lg:pl-48 pb-16 lg:pb-0">
         <main className="mx-auto max-w-[1440px] p-4 sm:p-6 space-y-6">
           <CoolingOffBanner
             cooldownUntil={cooldownUntil}
@@ -630,6 +637,15 @@ export default function App() {
         onPersonaChanged={(next) => {
           setPersona(next);
           setStoredPersona(next);
+        }}
+        onReplayTour={() => setOnboardingOpen(true)}
+      />
+
+      <OnboardingTour
+        isOpen={onboardingOpen}
+        onComplete={() => {
+          setStoredOnboardingDone(true);
+          setOnboardingOpen(false);
         }}
       />
     </div>

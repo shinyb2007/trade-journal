@@ -10,6 +10,7 @@ const R_ONLY_STORAGE_KEY = 'trade_journal_r_only';
 const PERSONA_STORAGE_KEY = 'trade_journal_persona';
 const TIME_MACHINE_NOTE_KEY = 'trade_journal_time_machine_note';
 const MUTED_KEYWORDS_KEY = 'trade_journal_muted_keywords';
+const ONBOARDING_DONE_KEY = 'trade_journal_onboarding_done_v1';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type FeeMode = 'gross' | 'net';
@@ -246,6 +247,26 @@ export function setStoredMutedKeywords(keywords: string[]): void {
   try {
     const cleaned = keywords.map((k) => k.trim()).filter(Boolean);
     localStorage.setItem(MUTED_KEYWORDS_KEY, JSON.stringify(cleaned));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredOnboardingDone(): boolean {
+  try {
+    return localStorage.getItem(ONBOARDING_DONE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setStoredOnboardingDone(done: boolean): void {
+  try {
+    if (done) {
+      localStorage.setItem(ONBOARDING_DONE_KEY, 'true');
+    } else {
+      localStorage.removeItem(ONBOARDING_DONE_KEY);
+    }
   } catch {
     // Ignore storage errors
   }
