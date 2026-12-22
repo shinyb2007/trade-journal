@@ -88,20 +88,26 @@ Create a .env file in the root directory:
 Code snippet
 VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+
 3. Database & Edge Functions
 Run the SQL schema in the Supabase SQL Editor to create public.trades, public.daily_logs, public.news_cache, RLS policies, and the trade-screenshots storage bucket.
 
 Deploy the Edge Functions:
 
-Bash
+```bash
 npx supabase functions deploy analyze-trade
 npx supabase functions deploy fetch-news
+```
+
 4. Run locally
-Bash
-npm run dev
+```bash
+npm run dev 
+```
 5. Build for production
-Bash
+```bash
 npm run build
+```
+
 Security & Privacy
 All tables (trades, daily_logs, news_cache) use Row Level Security (RLS) so authenticated users can only read and write their own rows.
 
