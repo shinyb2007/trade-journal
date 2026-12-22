@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { AlertTriangle, Loader2, Plus, Save, X } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus, Save, Star, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
+  EMOTION_PRESETS,
+  MISTAKE_PRESETS,
+  SETUP_TAG_PRESETS,
   STATUS_OPTIONS,
   formatDate,
   formatPercent,
@@ -10,17 +13,6 @@ import {
   getStatusBadgeClasses,
 } from '../lib/format';
 import type { Trade, TradeStatus } from '../types/trade';
-
-const MISTAKE_PRESETS = [
-  'FOMO',
-  'Overtrading',
-  'Moved SL',
-  'Early Exit',
-  'Late Entry',
-  'No Plan',
-  'Revenge Trade',
-  'Bad Sizing',
-] as const;
 
 interface TradeEditDrawerProps {
   trade: Trade | null;
@@ -31,12 +23,15 @@ interface TradeEditDrawerProps {
 export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerProps) {
   const [status, setStatus] = useState<TradeStatus>('unset');
   const [pnlInput, setPnlInput] = useState('');
+  const [setupTag, setSetupTag] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState('');
   const [notes, setNotes] = useState('');
   const [mistakeTags, setMistakeTags] = useState<string[]>([]);
   const [mistakeNotes, setMistakeNotes] = useState('');
   const [whatWentWell, setWhatWentWell] = useState('');
+  const [emotion, setEmotion] = useState<string | null>(null);
+  const [executionStars, setExecutionStars] = useState<number | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,12 +40,15 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
     if (trade) {
       setStatus(trade.status || 'unset');
       setPnlInput(trade.pnl !== null && trade.pnl !== undefined ? String(trade.pnl) : '');
+      setSetupTag(trade.setup_tag ?? '');
       setTags(Array.isArray(trade.tags) ? trade.tags : []);
       setTagDraft('');
       setNotes(trade.notes ?? '');
       setMistakeTags(Array.isArray(trade.mistake_tags) ? trade.mistake_tags : []);
       setMistakeNotes(trade.mistake_notes ?? '');
       setWhatWentWell(trade.what_went_well ?? '');
+      setEmotion(trade.emotion ?? null);
+      setExecutionStars(trade.execution_stars ?? null);
       setError(null);
     }
   }, [trade]);
@@ -108,11 +106,14 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
         .update({
           status,
           pnl: parsedPnl,
+          setup_tag: setupTag.trim() || null,
           tags: finalTags,
-          notes: notes.trim() ? notes : null,
+          notes: notes.trim(),
           mistake_tags: mistakeTags,
-          mistake_notes: mistakeNotes.trim() ? mistakeNotes : null,
-          what_went_well: whatWentWell.trim() ? whatWentWell : null,
+          mistake_notes: mistakeNotes.trim(),
+          what_went_well: whatWentWell.trim(),
+          emotion,
+          execution_stars: executionStars,
         })
         .eq('id', trade.id)
         .select()
@@ -207,7 +208,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
 
             <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
 
-            {/* Outcome & PnL */}
+            {/* Outcome, PnL & Setup Tag */}
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-2">
@@ -231,24 +232,86 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="trade-pnl" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
+                    PnL ($)
+                  </label>
+                  <input
+                    id="trade-pnl"
+                    type="number"
+                    step="any"
+                    value={pnlInput}
+                    onChange={(e) => setPnlInput(e.target.value)}
+                    placeholder="e.g. 245.50 or -100"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
+                    Execution Rating
+                  </label>
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    {[1, 2, 3].map((stars) => {
+                      const filled = executionStars !== null && stars <= executionStars;
+                      return (
+                        <button
+                          key={stars}
+                          type="button"
+                          onClick={() =>
+                            setExecutionStars(executionStars === stars ? null : stars)
+                          }
+                          aria-label={`${stars} star execution`}
+                          className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-2 hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+                        >
+                          <Star
+                            className={`h-4 w-4 ${
+                              filled
+                                ? 'fill-[#F59E0B] text-[#F59E0B]'
+                                : 'text-[#787B86]'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
               <div>
-                <label htmlFor="trade-pnl" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
-                  PnL ($)
+                <label htmlFor="drawer-setup-tag" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
+                  Setup Tag
                 </label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {SETUP_TAG_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setSetupTag(setupTag === preset ? '' : preset)}
+                      className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                        setupTag === preset
+                          ? 'border-[#2962FF] bg-[#E3ECFF] text-[#2962FF] dark:bg-[#2962FF]/20 dark:text-[#5B8DEF]'
+                          : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
                 <input
-                  id="trade-pnl"
-                  type="number"
-                  step="any"
-                  value={pnlInput}
-                  onChange={(e) => setPnlInput(e.target.value)}
-                  placeholder="e.g. 245.50 or -100"
-                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+                  id="drawer-setup-tag"
+                  type="text"
+                  value={setupTag}
+                  onChange={(e) => setSetupTag(e.target.value)}
+                  placeholder="Primary setup (e.g. VWAP Reclaim)"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-1.5 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label htmlFor="trade-tags" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
-                  Setup Tags
+                  Additional Tags
                 </label>
                 <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-2 flex flex-wrap items-center gap-1.5 focus-within:border-[#089981]">
                   {tags.map((tag) => (
@@ -307,6 +370,28 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
 
             {/* Trading Psychology */}
             <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-2">
+                  Emotion
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {EMOTION_PRESETS.map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => setEmotion(emotion === em ? null : em)}
+                      className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        emotion === em
+                          ? 'border-[#089981] bg-[#E6F5F2] text-[#089981] dark:border-[#26A69A] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                          : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                      }`}
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-medium text-[#131722] dark:text-[#D1D4DC]">

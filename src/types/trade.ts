@@ -1,5 +1,19 @@
 export type TradeStatus = 'unset' | 'open' | 'win' | 'loss' | 'breakeven';
 
+export type TradeEmotion =
+  | 'Calm'
+  | 'Confident'
+  | 'Anxious'
+  | 'FOMO'
+  | 'Tilted'
+  | 'Bored';
+
+export interface PartialExit {
+  price: number;
+  size_pct: number;
+  note?: string;
+}
+
 export interface ExtractedTradeFields {
   ticker: string | null;
   timeframe: string | null;
@@ -23,6 +37,17 @@ export interface Trade extends ExtractedTradeFields {
   mistake_tags: string[] | null;
   mistake_notes: string | null;
   what_went_well: string | null;
+  emotion: string | null;
+  setup_tag: string | null;
+  execution_stars: number | null;
+  loss_type: string | null;
+  session: string | null;
+  fee_amount: number | null;
+  hold_minutes: number | null;
+  is_rule_bypass: boolean | null;
+  is_revenge_flag: boolean | null;
+  exit_image_path: string | null;
+  partial_exits: PartialExit[] | null;
   image_hash?: string | null;
   needs_review?: boolean | null;
   review_reasons?: string[] | null;
@@ -32,13 +57,17 @@ export interface TradeUpdatePayload {
   status: TradeStatus;
   pnl: number | null;
   tags: string[];
-  notes: string | null;
+  notes: string;
   mistake_tags: string[];
-  mistake_notes: string | null;
-  what_went_well: string | null;
+  mistake_notes: string;
+  what_went_well: string;
+  emotion: string | null;
+  setup_tag: string | null;
+  execution_stars: number | null;
 }
 
 export interface NormalizedAnalyzeResult {
+  tradeId: string | null;
   extracted: ExtractedTradeFields;
   needs_review: boolean;
   review_reasons: string[];

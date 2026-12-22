@@ -49,6 +49,35 @@ export const STATUS_OPTIONS: { value: TradeStatus; label: string }[] = [
   { value: 'breakeven', label: 'Breakeven' },
 ];
 
+export const MISTAKE_PRESETS = [
+  'FOMO',
+  'Overtrading',
+  'Moved SL',
+  'Early Exit',
+  'Late Entry',
+  'No Plan',
+  'Revenge Trade',
+  'Bad Sizing',
+] as const;
+
+export const EMOTION_PRESETS = [
+  'Calm',
+  'Confident',
+  'Anxious',
+  'FOMO',
+  'Tilted',
+  'Bored',
+] as const;
+
+export const SETUP_TAG_PRESETS = [
+  'Breakout',
+  'Pullback',
+  'Reversal',
+  'Range',
+  'ORB',
+  'Trend Follow',
+] as const;
+
 export function getStatusBadgeClasses(status: TradeStatus | string | null | undefined): string {
   switch (status) {
     case 'win':
@@ -109,7 +138,10 @@ export function normalizeAnalyzeResponse(payload: unknown): NormalizedAnalyzeRes
       ? [rawReasons.trim()]
       : [];
 
+  const tradeId = toNullableString(raw.trade_id ?? raw.id ?? source.id);
+
   return {
+    tradeId,
     extracted,
     needs_review: needsReview,
     review_reasons: reviewReasons,
