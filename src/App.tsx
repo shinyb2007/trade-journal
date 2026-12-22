@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Loader2, Newspaper } from 'lucide-react';
-import { supabase } from './lib/supabase';
+import { Loader2 } from 'lucide-react';
+import { SUPABASE_URL, isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   getStoredBlurBalance,
   getStoredCooldownUntil,
@@ -22,7 +22,7 @@ import {
   type ThemePreference,
 } from './lib/storage';
 import { toLocalDayKey } from './lib/analytics';
-import type { DailyLog, Trade } from './types/trade';
+import type { DailyLog, NewsPayload, Trade } from './types/trade';
 import { AuthScreen } from './components/AuthScreen';
 import { SidebarNav, TopToolbar, type NavSection } from './components/Header';
 import { CoolingOffBanner } from './components/CoolingOffBanner';
@@ -38,6 +38,7 @@ import { PreMarketModal } from './components/PreMarketModal';
 import { ShutdownModal } from './components/ShutdownModal';
 import { CommandBar } from './components/CommandBar';
 import { CheatSheetDrawer } from './components/CheatSheetDrawer';
+import { NewsSection } from './components/NewsSection';
 import type { GalleryTab } from './components/GallerySection';
 
 function resolveUserName(session: Session | null, customName: string): string {
@@ -63,6 +64,9 @@ export default function App() {
   const [tradesLoading, setTradesLoading] = useState(false);
   const [tradesError, setTradesError] = useState<string | null>(null);
   const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
+  const [newsPayload, setNewsPayload] = useState<NewsPayload | null>(null);
+  const [newsLoading, setNewsLoading] = useState(false);
+  const [newsError, setNewsError] = useState<string | null>(null);
 
   const [activeNav, setActiveNav] = useState<NavSection>('journal');
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -215,13 +219,69 @@ export default function App() {
     }
   }, [session]);
 
+  const fetchNews = useCallback(
+    async (force = false) => {
+      if (!session) return;
+      setNewsLoading(true);
+      setNewsError(null);
+
+      try {
+        if (isSupabaseConfigured && SUPABASE_URL) {
+          const endpoint = `${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/fetch-news`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ force }),
+          });
+
+          if (res.ok) {
+            const json = (await res.json()) as NewsPayload;
+            setNewsPayload(json);
+            return;
+          }
+          throw new Error(`fetch-news returned ${res.status}`);
+        }
+        throw new Error('Supabase URL not configured.');
+      } catch (err) {
+        // Fallback to direct news_cache table read if Edge Function isn't deployed yet
+        const { data: cached } = await supabase
+          .from('news_cache')
+          .select('payload')
+          .eq('id', 'market_pulse')
+          .maybeSingle();
+
+        if (cached?.payload) {
+          setNewsPayload(cached.payload as NewsPayload);
+        } else {
+          setNewsError(err instanceof Error ? err.message : 'Unable to fetch market news.');
+        }
+      } finally {
+        setNewsLoading(false);
+      }
+    },
+    [session]
+  );
+
   useEffect(() => {
     if (session) {
       void fetchTrades();
       void fetchDailyLogs();
+      // Load cached news silently on startup if present
+      void supabase
+        .from('news_cache')
+        .select('payload')
+        .eq('id', 'market_pulse')
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data?.payload) setNewsPayload(data.payload as NewsPayload);
+        });
     } else {
       setTrades([]);
       setDailyLogs([]);
+      setNewsPayload(null);
       setSelectedTrade(null);
     }
   }, [session, fetchTrades, fetchDailyLogs]);
@@ -312,7 +372,12 @@ export default function App() {
 
   function handleSelectNav(nav: NavSection) {
     setActiveNav(nav);
-    if (nav === 'news') return;
+    if (nav === 'news') {
+      if (!newsPayload && !newsLoading) {
+        void fetchNews(false);
+      }
+      return;
+    }
     const targetId = nav === 'analytics' ? 'analytics-section' : 'journal-section';
     requestAnimationFrame(() => {
       document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -391,24 +456,13 @@ export default function App() {
           />
 
           {activeNav === 'news' ? (
-            <section className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-8 sm:p-12 text-center">
-              <div className="mx-auto h-10 w-10 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-center text-[#089981] dark:text-[#26A69A]">
-                <Newspaper className="h-5 w-5" />
-              </div>
-              <h2 className="mt-3 text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                Market News &amp; Economic Calendar
-              </h2>
-              <p className="mt-1 text-xs text-[#787B86] max-w-md mx-auto">
-                Upcoming macro events, high-impact releases, and ticker-filtered headlines will appear here in Phase 5.
-              </p>
-              <button
-                type="button"
-                onClick={() => handleSelectNav('journal')}
-                className="mt-4 inline-flex items-center rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] px-3.5 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
-              >
-                Back to Journal
-              </button>
-            </section>
+            <NewsSection
+              trades={trades}
+              newsPayload={newsPayload}
+              loading={newsLoading}
+              error={newsError}
+              onRefresh={(force) => void fetchNews(Boolean(force))}
+            />
           ) : (
             <>
               <GreetingBar
@@ -488,6 +542,7 @@ export default function App() {
       <TradeEditDrawer
         trade={selectedTrade}
         allTrades={trades}
+        newsItems={newsPayload?.items ?? []}
         onClose={() => setSelectedTrade(null)}
         onUpdated={handleTradeUpdated}
       />

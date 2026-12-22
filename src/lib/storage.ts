@@ -9,6 +9,7 @@ const BLUR_BALANCE_STORAGE_KEY = 'trade_journal_blur_balance';
 const R_ONLY_STORAGE_KEY = 'trade_journal_r_only';
 const PERSONA_STORAGE_KEY = 'trade_journal_persona';
 const TIME_MACHINE_NOTE_KEY = 'trade_journal_time_machine_note';
+const MUTED_KEYWORDS_KEY = 'trade_journal_muted_keywords';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type FeeMode = 'gross' | 'net';
@@ -223,6 +224,28 @@ export function setStoredTimeMachineNote(note: string): void {
     } else {
       localStorage.removeItem(TIME_MACHINE_NOTE_KEY);
     }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredMutedKeywords(): string[] {
+  try {
+    const raw = localStorage.getItem(MUTED_KEYWORDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.map((k) => String(k).trim()).filter(Boolean)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setStoredMutedKeywords(keywords: string[]): void {
+  try {
+    const cleaned = keywords.map((k) => k.trim()).filter(Boolean);
+    localStorage.setItem(MUTED_KEYWORDS_KEY, JSON.stringify(cleaned));
   } catch {
     // Ignore storage errors
   }

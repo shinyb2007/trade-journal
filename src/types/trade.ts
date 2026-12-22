@@ -90,3 +90,36 @@ export interface DailyLog {
   next_day_note: string | null;
   created_at: string;
 }
+
+export type NewsMood = 'bullish' | 'bearish' | 'neutral';
+export type NewsImpact = 'high' | 'medium' | 'low';
+export type MarketMood = 'risk_on' | 'neutral' | 'risk_off';
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  published_at: string;
+  tickers: string[];
+  mood: NewsMood;
+  impact: NewsImpact;
+  summary: string;
+}
+
+export interface EconomicEvent {
+  id: string;
+  title: string;
+  currency: string;
+  impact: 'high' | 'medium';
+  time_label: string;
+  day_label: string;
+}
+
+export interface NewsPayload {
+  market_mood: MarketMood;
+  fetched_at: string;
+  items: NewsItem[];
+  economic_calendar: EconomicEvent[];
+  degraded?: boolean;
+}

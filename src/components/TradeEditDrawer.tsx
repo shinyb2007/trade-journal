@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
+  ExternalLink,
   ImagePlus,
   Loader2,
+  Newspaper,
   Plus,
   Save,
   Share2,
@@ -25,11 +27,12 @@ import {
   formatRatio,
   getStatusBadgeClasses,
 } from '../lib/format';
-import type { Trade, TradeStatus } from '../types/trade';
+import type { NewsItem, Trade, TradeStatus } from '../types/trade';
 
 interface TradeEditDrawerProps {
   trade: Trade | null;
   allTrades: Trade[];
+  newsItems: NewsItem[];
   onClose: () => void;
   onUpdated: (updated: Trade) => void;
 }
@@ -37,6 +40,7 @@ interface TradeEditDrawerProps {
 export function TradeEditDrawer({
   trade,
   allTrades,
+  newsItems,
   onClose,
   onUpdated,
 }: TradeEditDrawerProps) {
@@ -56,6 +60,7 @@ export function TradeEditDrawer({
   const [executionStars, setExecutionStars] = useState<number | null>(null);
   const [futureNote, setFutureNote] = useState('');
   const [twinsOpen, setTwinsOpen] = useState(false);
+  const [newsOpen, setNewsOpen] = useState(false);
 
   const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
@@ -94,6 +99,7 @@ export function TradeEditDrawer({
       setExecutionStars(trade.execution_stars ?? null);
       setFutureNote(getStoredTimeMachineNote());
       setTwinsOpen(false);
+      setNewsOpen(false);
       setSliderPct(50);
       setError(null);
     }
@@ -143,6 +149,29 @@ export function TradeEditDrawer({
       })
       .slice(0, 3);
   }, [trade, allTrades, setupTag]);
+
+  const matchingEntryNews = useMemo(() => {
+    if (!trade) return [];
+    const tk = trade.ticker?.trim().toUpperCase();
+    if (!tk) return [];
+    const entryMs = new Date(trade.visible_date || trade.created_at).getTime();
+    const twoHoursMs = 2 * 60 * 60 * 1000;
+
+    return newsItems
+      .filter((item) => {
+        const text = `${item.title} ${item.summary}`.toUpperCase();
+        return item.tickers.includes(tk) || text.includes(tk);
+      })
+      .map((item) => {
+        const pubMs = new Date(item.published_at).getTime();
+        const nearEntry =
+          Number.isFinite(entryMs) &&
+          Number.isFinite(pubMs) &&
+          Math.abs(pubMs - entryMs) <= twoHoursMs;
+        return { ...item, nearEntry };
+      })
+      .slice(0, 4);
+  }, [trade, newsItems]);
 
   if (!trade) return null;
 
@@ -581,6 +610,71 @@ export function TradeEditDrawer({
               )}
             </div>
 
+            {/* Post-Mortem News Link */}
+            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
+              <button
+                type="button"
+                onClick={() => setNewsOpen((v) => !v)}
+                className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Newspaper className="h-3.5 w-3.5 text-[#2962FF]" />
+                  <span>Check News Around Entry</span>
+                </span>
+                <span className="text-[11px] text-[#787B86] tabular-nums">
+                  {matchingEntryNews.length} cached
+                </span>
+              </button>
+
+              {newsOpen && (
+                <div className="px-3 pb-2.5 pt-1.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2 text-[11px]">
+                  {matchingEntryNews.length === 0 ? (
+                    <p className="text-[#787B86]">
+                      No cached headlines mention {trade.ticker || 'this ticker'} in the current feed.
+                    </p>
+                  ) : (
+                    matchingEntryNews.map((item) => (
+                      <a
+                        key={item.id}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 hover:border-[#2962FF]/50 transition-colors space-y-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#787B86]">
+                          <span>{item.source}</span>
+                          {item.nearEntry && (
+                            <span className="rounded bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-1.5 py-0.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                              ±2h of Entry
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-medium text-[#131722] dark:text-[#D1D4DC] line-clamp-2">
+                          {item.title}
+                        </p>
+                      </a>
+                    ))
+                  )}
+
+                  {trade.ticker && (
+                    <a
+                      href={`https://news.google.com/search?q=${encodeURIComponent(
+                        `${trade.ticker} ${trade.visible_date || formatDate(trade.created_at)}`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#2962FF] hover:underline"
+                    >
+                      <span>
+                        Search {trade.ticker} news on {trade.visible_date || formatDate(trade.created_at)}
+                      </span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+
             <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
 
             {/* Outcome, Loss Type, PnL, Fee, Hold Time */}
@@ -807,6 +901,71 @@ export function TradeEditDrawer({
                   className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none resize-y"
                 />
               </div>
+            </div>
+
+            {/* Post-Mortem News Link */}
+            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
+              <button
+                type="button"
+                onClick={() => setNewsOpen((v) => !v)}
+                className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Newspaper className="h-3.5 w-3.5 text-[#2962FF]" />
+                  <span>Check News Around Entry</span>
+                </span>
+                <span className="text-[11px] text-[#787B86] tabular-nums">
+                  {matchingEntryNews.length} cached
+                </span>
+              </button>
+
+              {newsOpen && (
+                <div className="px-3 pb-2.5 pt-1.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2 text-[11px]">
+                  {matchingEntryNews.length === 0 ? (
+                    <p className="text-[#787B86]">
+                      No cached headlines mention {trade.ticker || 'this ticker'} in the current feed.
+                    </p>
+                  ) : (
+                    matchingEntryNews.map((item) => (
+                      <a
+                        key={item.id}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 hover:border-[#2962FF]/50 transition-colors space-y-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#787B86]">
+                          <span>{item.source}</span>
+                          {item.nearEntry && (
+                            <span className="rounded bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-1.5 py-0.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                              ±2h of Entry
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-medium text-[#131722] dark:text-[#D1D4DC] line-clamp-2">
+                          {item.title}
+                        </p>
+                      </a>
+                    ))
+                  )}
+
+                  {trade.ticker && (
+                    <a
+                      href={`https://news.google.com/search?q=${encodeURIComponent(
+                        `${trade.ticker} ${trade.visible_date || formatDate(trade.created_at)}`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#2962FF] hover:underline"
+                    >
+                      <span>
+                        Search {trade.ticker} news on {trade.visible_date || formatDate(trade.created_at)}
+                      </span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
