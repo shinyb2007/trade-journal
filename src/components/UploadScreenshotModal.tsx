@@ -201,17 +201,17 @@ export function UploadScreenshotModal({
   const isShort = extracted?.direction?.toLowerCase() === 'short';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#131722]/40">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#131722]/50 dark:bg-black/60">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-modal-title"
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white border border-[#E0E3EB] rounded-lg overflow-hidden"
+        className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#E0E3EB] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between">
           <div>
-            <h2 id="upload-modal-title" className="text-sm font-semibold text-[#131722]">
+            <h2 id="upload-modal-title" className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
               Upload Screenshot
             </h2>
             <p className="text-xs text-[#787B86] mt-0.5">
@@ -221,7 +221,7 @@ export function UploadScreenshotModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD] transition-colors"
+            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -244,8 +244,8 @@ export function UploadScreenshotModal({
               analyzing ? 'cursor-wait' : 'cursor-pointer'
             } ${
               isDragging
-                ? 'border-[#2962FF] bg-[#E3ECFF]/50'
-                : 'border-[#E0E3EB] bg-[#F0F3FA]/70 hover:border-[#2962FF]/60 hover:bg-[#F8F9FD]'
+                ? 'border-[#2962FF] bg-[#E3ECFF]/50 dark:bg-[#2962FF]/15'
+                : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F0F3FA]/70 dark:bg-[#131722]/70 hover:border-[#2962FF]/60 hover:bg-[#F8F9FD] dark:hover:bg-[#131722]'
             }`}
           >
             <input
@@ -263,7 +263,7 @@ export function UploadScreenshotModal({
             {processingFile ? (
               <div className="flex flex-col items-center gap-2 py-5">
                 <Loader2 className="h-6 w-6 text-[#2962FF] animate-spin" />
-                <p className="text-xs font-medium text-[#131722]">
+                <p className="text-xs font-medium text-[#131722] dark:text-[#D1D4DC]">
                   Computing SHA-256 &amp; downscaling...
                 </p>
               </div>
@@ -272,22 +272,22 @@ export function UploadScreenshotModal({
                 <img
                   src={previewUrl}
                   alt="Chart preview"
-                  className={`mx-auto max-h-56 rounded-md border border-[#E0E3EB] object-contain bg-white transition-opacity ${
+                  className={`mx-auto max-h-56 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] object-contain bg-white dark:bg-[#131722] transition-opacity ${
                     analyzing ? 'opacity-70' : 'opacity-100'
                   }`}
                 />
 
                 {analyzing ? (
                   <div className="mx-auto max-w-xs space-y-2">
-                    <div className="h-1.5 w-full rounded-full bg-[#E0E3EB] overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-[#E0E3EB] dark:bg-[#2A2E39] overflow-hidden">
                       <div className="h-full w-1/3 rounded-full bg-[#2962FF] animate-scan-progress" />
                     </div>
                     <p className="text-xs font-medium text-[#2962FF]">Analyzing screenshot...</p>
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#787B86]">
-                    <span className="inline-flex items-center gap-1.5 text-[#131722] font-medium">
-                      <FileImage className="h-3.5 w-3.5 text-[#2962FF]" />
+                    <span className="inline-flex items-center gap-1.5 text-[#131722] dark:text-[#D1D4DC] font-medium">
+                      <FileImage className="h-3.5 w-3.5 text-[#089981] dark:text-[#26A69A]" />
                       {fileName}
                     </span>
                     {dimensions && (
@@ -303,30 +303,36 @@ export function UploadScreenshotModal({
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2 py-5">
-                <div className="h-10 w-10 rounded-md bg-white border border-[#E0E3EB] flex items-center justify-center text-[#2962FF]">
+                <div className="h-10 w-10 rounded-md bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-center text-[#2962FF]">
                   <UploadCloud className="h-5 w-5" />
                 </div>
-                <p className="text-xs font-semibold text-[#131722]">
+                <p className="text-xs font-semibold text-[#131722] dark:text-[#D1D4DC]">
                   Drop chart screenshot or click to browse
                 </p>
                 <p className="text-xs text-[#787B86]">
-                  JPG, PNG, WebP · Press <kbd className="rounded border border-[#E0E3EB] bg-white px-1.5 py-0.5 text-[11px] font-mono text-[#131722]">Ctrl+V</kbd> to paste
+                  JPG, PNG, WebP · Press{' '}
+                  <kbd className="rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-1.5 py-0.5 text-[11px] font-mono text-[#131722] dark:text-[#D1D4DC]">
+                    Ctrl+V
+                  </kbd>{' '}
+                  to paste
                 </p>
               </div>
             )}
           </div>
 
           {imageHash && (
-            <div className="rounded-md border border-[#E0E3EB] bg-[#F8F9FD] px-3 py-2 flex items-center justify-between gap-3">
+            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2 flex items-center justify-between gap-3">
               <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86] shrink-0">
                 SHA-256
               </span>
-              <code className="text-xs font-mono text-[#131722] truncate">{imageHash}</code>
+              <code className="text-xs font-mono text-[#131722] dark:text-[#D1D4DC] truncate">
+                {imageHash}
+              </code>
             </div>
           )}
 
           {error && (
-            <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] px-3.5 py-2.5 text-xs text-[#F23645] flex items-start gap-2">
+            <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] dark:bg-[#F23645]/10 px-3.5 py-2.5 text-xs text-[#F23645] flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
@@ -334,15 +340,15 @@ export function UploadScreenshotModal({
 
           {/* Extracted Result Card */}
           {result && extracted && (
-            <div className="rounded-lg border border-[#E0E3EB] overflow-hidden">
-              <div className="bg-[#F8F9FD] border-b border-[#E0E3EB] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] overflow-hidden">
+              <div className="bg-[#F8F9FD] dark:bg-[#131722] border-b border-[#E0E3EB] dark:border-[#2A2E39] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#089981] shrink-0" />
-                  <span className="text-sm font-semibold text-[#131722]">
+                  <CheckCircle2 className="h-4 w-4 text-[#089981] dark:text-[#26A69A] shrink-0" />
+                  <span className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
                     {extracted.ticker || 'UNKNOWN'}
                   </span>
                   {extracted.timeframe && (
-                    <span className="rounded bg-white border border-[#E0E3EB] px-1.5 py-0.5 text-[11px] font-medium text-[#787B86]">
+                    <span className="rounded bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] px-1.5 py-0.5 text-[11px] font-medium text-[#787B86]">
                       {extracted.timeframe}
                     </span>
                   )}
@@ -350,10 +356,10 @@ export function UploadScreenshotModal({
                     <span
                       className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
                         isLong
-                          ? 'bg-[#E6F5F2] text-[#089981]'
+                          ? 'bg-[#E6F5F2] text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
                           : isShort
-                            ? 'bg-[#FDECEF] text-[#F23645]'
-                            : 'bg-[#F0F3FA] text-[#787B86]'
+                            ? 'bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15 dark:text-[#F23645]'
+                            : 'bg-[#F0F3FA] text-[#787B86] dark:bg-[#2A2E39] dark:text-[#9598A1]'
                       }`}
                     >
                       {isLong && <ArrowUpRight className="h-3 w-3" />}
@@ -364,11 +370,11 @@ export function UploadScreenshotModal({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-[#E3ECFF] text-[#2962FF] px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+                  <span className="rounded bg-[#E6F5F2] dark:bg-[#26A69A]/15 text-[#089981] dark:text-[#26A69A] px-2.5 py-0.5 text-xs font-semibold tabular-nums">
                     R:R {formatRatio(extracted.risk_reward)}
                   </span>
                   {result.needs_review && (
-                    <span className="inline-flex items-center gap-1 rounded bg-[#FEF3C7] border border-[#F59E0B]/30 px-2 py-0.5 text-xs font-medium text-[#B45309]">
+                    <span className="inline-flex items-center gap-1 rounded bg-[#FEF3C7] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/30 px-2 py-0.5 text-xs font-medium text-[#B45309] dark:text-[#FBBF24]">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       Needs Review
                     </span>
@@ -376,9 +382,9 @@ export function UploadScreenshotModal({
                 </div>
               </div>
 
-              <div className="bg-white p-4 space-y-3.5">
+              <div className="bg-white dark:bg-[#1E222D] p-4 space-y-3.5">
                 {result.needs_review && (
-                  <div className="rounded-md border border-[#F59E0B]/30 bg-[#FEF3C7] px-3.5 py-2.5 text-xs text-[#92400E]">
+                  <div className="rounded-md border border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-3.5 py-2.5 text-xs text-[#92400E] dark:text-[#FBBF24]">
                     <p className="font-semibold">Review Reasons:</p>
                     {result.review_reasons.length > 0 ? (
                       <ul className="mt-1 list-disc list-inside space-y-0.5">
@@ -411,12 +417,12 @@ export function UploadScreenshotModal({
                   <button
                     type="button"
                     onClick={() => setShowRawJson((v) => !v)}
-                    className="text-xs font-medium text-[#787B86] hover:text-[#2962FF] underline underline-offset-2"
+                    className="text-xs font-medium text-[#787B86] hover:text-[#089981] dark:hover:text-[#26A69A] underline underline-offset-2"
                   >
                     {showRawJson ? 'Hide raw JSON' : 'Show raw JSON'}
                   </button>
                   {showRawJson && (
-                    <pre className="mt-2 max-h-44 overflow-auto rounded-md border border-[#E0E3EB] bg-[#F8F9FD] p-3 text-[11px] font-mono text-[#131722]">
+                    <pre className="mt-2 max-h-44 overflow-auto rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-3 text-[11px] font-mono text-[#131722] dark:text-[#D1D4DC]">
                       {JSON.stringify(
                         {
                           ticker: extracted.ticker,
@@ -443,11 +449,11 @@ export function UploadScreenshotModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-[#E0E3EB] bg-[#F8F9FD] flex items-center justify-end gap-2">
+        <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[#E0E3EB] bg-white hover:bg-[#F0F3FA] px-4 py-1.5 text-xs font-medium text-[#131722] transition-colors"
+            className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
           >
             {result ? 'Done' : 'Cancel'}
           </button>
@@ -489,13 +495,13 @@ function TicketField({
 }) {
   const valueColor =
     tone === 'teal'
-      ? 'text-[#089981]'
+      ? 'text-[#089981] dark:text-[#26A69A]'
       : tone === 'red'
         ? 'text-[#F23645]'
-        : 'text-[#131722]';
+        : 'text-[#131722] dark:text-[#D1D4DC]';
 
   return (
-    <div className="rounded-md border border-[#E0E3EB] bg-[#F8F9FD] px-3 py-2">
+    <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2">
       <div className="text-[10px] font-medium uppercase tracking-wider text-[#787B86]">{label}</div>
       <div className={`mt-0.5 text-xs font-semibold tabular-nums truncate ${valueColor}`}>
         {value}

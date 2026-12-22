@@ -69,13 +69,13 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F0F3FA] flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-5xl bg-white border border-[#E0E3EB] rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-[#F0F3FA] dark:bg-[#131722] flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-5xl bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Panel: Clean Auth Form */}
         <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
           {/* Flat Geometric Candlestick Logo Mark */}
           <div className="flex items-center gap-3 mb-6">
-            <div className="h-9 w-9 rounded-md border border-[#E0E3EB] bg-[#F8F9FD] flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-center shrink-0">
               <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
                 <line x1="6" y1="4" x2="6" y2="20" stroke="#F23645" strokeWidth="1.75" />
                 <rect x="4" y="8" width="4" height="8" rx="0.75" fill="#F23645" />
@@ -86,7 +86,7 @@ export function AuthScreen() {
               </svg>
             </div>
             <div>
-              <h1 className="text-lg font-semibold tracking-tight text-[#131722]">
+              <h1 className="text-lg font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC]">
                 Trade Journal
               </h1>
               <p className="text-xs text-[#787B86]">
@@ -96,8 +96,8 @@ export function AuthScreen() {
           </div>
 
           {!isSupabaseConfigured && (
-            <div className="mb-5 rounded-md border border-[#F59E0B]/40 bg-[#FEF3C7] px-3.5 py-2.5 text-xs text-[#92400E] flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5" />
+            <div className="mb-5 rounded-md border border-[#F59E0B]/40 bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-3.5 py-2.5 text-xs text-[#92400E] dark:text-[#FBBF24] flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold">Supabase environment not configured</p>
                 <p className="mt-0.5">
@@ -109,12 +109,12 @@ export function AuthScreen() {
             </div>
           )}
 
-          {/* Standard White Outlined Google Button */}
+          {/* Outlined Google Button */}
           <button
             type="button"
             disabled={loading || oauthLoading}
             onClick={handleGoogleSignIn}
-            className="w-full rounded-md border border-[#E0E3EB] bg-white hover:bg-[#F8F9FD] disabled:opacity-60 disabled:cursor-not-allowed text-[#131722] font-medium text-sm py-2.5 px-4 transition-colors flex items-center justify-center gap-2.5"
+            className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] disabled:opacity-60 disabled:cursor-not-allowed text-[#131722] dark:text-[#D1D4DC] font-medium text-sm py-2.5 px-4 transition-colors flex items-center justify-center gap-2.5"
           >
             {oauthLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-[#787B86]" />
@@ -143,13 +143,13 @@ export function AuthScreen() {
 
           {/* Simple "or" Divider */}
           <div className="relative my-5 flex items-center">
-            <div className="flex-grow border-t border-[#E0E3EB]" />
+            <div className="flex-grow border-t border-[#E0E3EB] dark:border-[#2A2E39]" />
             <span className="mx-3 shrink-0 text-xs text-[#787B86]">or</span>
-            <div className="flex-grow border-t border-[#E0E3EB]" />
+            <div className="flex-grow border-t border-[#E0E3EB] dark:border-[#2A2E39]" />
           </div>
 
           {/* Mode Tabs */}
-          <div className="grid grid-cols-2 gap-1 rounded-md bg-[#F0F3FA] p-1 border border-[#E0E3EB] mb-4">
+          <div className="grid grid-cols-2 gap-1 rounded-md bg-[#F0F3FA] dark:bg-[#131722] p-1 border border-[#E0E3EB] dark:border-[#2A2E39] mb-4">
             <button
               type="button"
               onClick={() => {
@@ -159,8 +159,8 @@ export function AuthScreen() {
               }}
               className={`rounded py-1.5 text-xs font-semibold transition-colors ${
                 mode === 'signin'
-                  ? 'bg-white text-[#131722] border border-[#E0E3EB]'
-                  : 'text-[#787B86] hover:text-[#131722]'
+                  ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC] border border-[#E0E3EB] dark:border-transparent'
+                  : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
               }`}
             >
               Sign In
@@ -174,8 +174,8 @@ export function AuthScreen() {
               }}
               className={`rounded py-1.5 text-xs font-semibold transition-colors ${
                 mode === 'signup'
-                  ? 'bg-white text-[#131722] border border-[#E0E3EB]'
-                  : 'text-[#787B86] hover:text-[#131722]'
+                  ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC] border border-[#E0E3EB] dark:border-transparent'
+                  : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
               }`}
             >
               Sign Up
@@ -184,7 +184,7 @@ export function AuthScreen() {
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
-              <label htmlFor="auth-email" className="block text-xs font-medium text-[#131722] mb-1">
+              <label htmlFor="auth-email" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                 Email
               </label>
               <div className="relative">
@@ -197,13 +197,13 @@ export function AuthScreen() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-md border border-[#E0E3EB] bg-white pl-9 pr-3 py-2 text-sm text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-9 pr-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="auth-password" className="block text-xs font-medium text-[#131722] mb-1">
+              <label htmlFor="auth-password" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                 Password
               </label>
               <div className="relative">
@@ -217,20 +217,20 @@ export function AuthScreen() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-md border border-[#E0E3EB] bg-white pl-9 pr-3 py-2 text-sm text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-9 pr-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] px-3 py-2 text-xs text-[#F23645] flex items-start gap-2">
+              <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] dark:bg-[#F23645]/10 px-3 py-2 text-xs text-[#F23645] flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {message && (
-              <div className="rounded-md border border-[#089981]/30 bg-[#E6F5F2] px-3 py-2 text-xs text-[#089981] flex items-start gap-2">
+              <div className="rounded-md border border-[#089981]/30 bg-[#E6F5F2] dark:bg-[#26A69A]/15 px-3 py-2 text-xs text-[#089981] dark:text-[#26A69A] flex items-start gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{message}</span>
               </div>
@@ -247,27 +247,29 @@ export function AuthScreen() {
           </form>
         </div>
 
-        {/* Right Panel: Minimal Light-Mode TradingView Chart Illustration */}
-        <div className="lg:col-span-6 hidden lg:flex flex-col justify-between bg-[#F8F9FD] border-l border-[#E0E3EB] p-8">
+        {/* Right Panel: Minimal TradingView-Style Chart Illustration */}
+        <div className="lg:col-span-6 hidden lg:flex flex-col justify-between bg-[#F8F9FD] dark:bg-[#131722]/60 border-l border-[#E0E3EB] dark:border-[#2A2E39] p-8">
           <div className="flex items-center justify-between text-xs text-[#787B86]">
-            <span className="font-medium text-[#131722]">Chart &amp; Execution Log</span>
+            <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+              Chart &amp; Execution Log
+            </span>
             <span>SHA-256 Verified</span>
           </div>
 
           <div className="my-6 flex-1 flex items-center justify-center">
             <svg viewBox="0 0 420 260" className="w-full h-auto" aria-hidden="true">
-              {/* Crisp #E0E3EB Chart Grid */}
-              <line x1="16" y1="45" x2="404" y2="45" stroke="#E0E3EB" strokeWidth="1" />
-              <line x1="16" y1="95" x2="404" y2="95" stroke="#E0E3EB" strokeWidth="1" />
-              <line x1="16" y1="145" x2="404" y2="145" stroke="#E0E3EB" strokeWidth="1" />
-              <line x1="16" y1="195" x2="404" y2="195" stroke="#E0E3EB" strokeWidth="1" />
+              {/* Crisp Chart Grid */}
+              <line x1="16" y1="45" x2="404" y2="45" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
+              <line x1="16" y1="95" x2="404" y2="95" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
+              <line x1="16" y1="145" x2="404" y2="145" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
+              <line x1="16" y1="195" x2="404" y2="195" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
 
-              <line x1="80" y1="20" x2="80" y2="230" stroke="#E0E3EB" strokeWidth="1" />
-              <line x1="160" y1="20" x2="160" y2="230" stroke="#E0E3EB" strokeWidth="1" />
-              <line x1="240" y1="20" x2="240" y2="230" stroke="#E0E3EB" strokeWidth="1" />
-              <line x1="320" y1="20" x2="320" y2="230" stroke="#E0E3EB" strokeWidth="1" />
+              <line x1="80" y1="20" x2="80" y2="230" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
+              <line x1="160" y1="20" x2="160" y2="230" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
+              <line x1="240" y1="20" x2="240" y2="230" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
+              <line x1="320" y1="20" x2="320" y2="230" className="stroke-[#E0E3EB] dark:stroke-[#2A2E39]" strokeWidth="1" />
 
-              {/* Candlesticks (#089981 bullish & #F23645 bearish) */}
+              {/* Candlesticks */}
               <g>
                 <line x1="46" y1="158" x2="46" y2="212" stroke="#F23645" strokeWidth="1.5" />
                 <rect x="40" y="168" width="12" height="32" rx="1" fill="#F23645" />
@@ -300,7 +302,7 @@ export function AuthScreen() {
                 <rect x="364" y="54" width="12" height="32" rx="1" fill="#089981" />
               </g>
 
-              {/* Clean TradingView Blue Trendline */}
+              {/* Clean Blue Trendline */}
               <path
                 d="M 42 198 L 118 170 L 190 140 L 262 114 L 334 92 L 382 54"
                 fill="none"
@@ -313,7 +315,7 @@ export function AuthScreen() {
             </svg>
           </div>
 
-          <div className="pt-4 border-t border-[#E0E3EB] flex items-center justify-between text-xs text-[#787B86]">
+          <div className="pt-4 border-t border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between text-xs text-[#787B86]">
             <span>Entry · Stop Loss · Take Profit · R:R</span>
             <span>Private per account</span>
           </div>

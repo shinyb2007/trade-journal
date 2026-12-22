@@ -52,12 +52,15 @@ export function TradesTable({
   }, [trades, search, statusFilter]);
 
   return (
-    <section id="journal-section" className="bg-white border border-[#E0E3EB] rounded-lg overflow-hidden">
+    <section
+      id="journal-section"
+      className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg overflow-hidden"
+    >
       {/* Filter & Search Bar */}
-      <div className="px-4 py-3 border-b border-[#E0E3EB] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div className="px-4 py-3 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <h2 className="text-sm font-semibold text-[#131722]">Trades</h2>
-          <span className="rounded bg-[#F0F3FA] border border-[#E0E3EB] px-2 py-0.5 text-xs font-medium text-[#787B86] tabular-nums">
+          <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">Trades</h2>
+          <span className="rounded bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] px-2 py-0.5 text-xs font-medium text-[#787B86] tabular-nums">
             {filteredTrades.length}
           </span>
           <button
@@ -65,7 +68,7 @@ export function TradesTable({
             onClick={onRefresh}
             disabled={loading}
             title="Refresh trades"
-            className="inline-flex items-center justify-center rounded-md border border-[#E0E3EB] bg-white p-1.5 text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD] disabled:opacity-50 transition-colors"
+            className="inline-flex items-center justify-center rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -79,8 +82,8 @@ export function TradesTable({
               onClick={() => setStatusFilter('all')}
               className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                 statusFilter === 'all'
-                  ? 'bg-[#E3ECFF] text-[#2962FF]'
-                  : 'text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD]'
+                  ? 'bg-[#089981]/10 text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                  : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]'
               }`}
             >
               All
@@ -92,8 +95,8 @@ export function TradesTable({
                 onClick={() => setStatusFilter(opt.value)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   statusFilter === opt.value
-                    ? 'bg-[#E3ECFF] text-[#2962FF]'
-                    : 'text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD]'
+                    ? 'bg-[#089981]/10 text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                    : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]'
                 }`}
               >
                 {opt.label}
@@ -109,14 +112,14 @@ export function TradesTable({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search ticker, tag, notes..."
-              className="w-full sm:w-56 rounded-md border border-[#E0E3EB] bg-white pl-8 pr-3 py-1.5 text-xs text-[#131722] placeholder:text-[#787B86]/70 focus:border-[#2962FF] focus:outline-none"
+              className="w-full sm:w-56 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-8 pr-3 py-1.5 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/70 focus:border-[#089981] focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="m-4 rounded-md border border-[#F23645]/30 bg-[#FDECEF] px-3.5 py-2.5 text-xs text-[#F23645]">
+        <div className="m-4 rounded-md border border-[#F23645]/30 bg-[#FDECEF] dark:bg-[#F23645]/10 px-3.5 py-2.5 text-xs text-[#F23645]">
           Failed to load trades: {error}
         </div>
       )}
@@ -125,12 +128,12 @@ export function TradesTable({
       {loading && trades.length === 0 ? (
         <div className="p-4 space-y-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-10 rounded bg-[#F0F3FA] animate-pulse" />
+            <div key={i} className="h-10 rounded bg-[#F0F3FA] dark:bg-[#2A2E39]/50 animate-pulse" />
           ))}
         </div>
       ) : filteredTrades.length === 0 ? (
         <div className="px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-[#131722]">
+          <p className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
             {trades.length === 0 ? 'No trades logged yet' : 'No matching trades'}
           </p>
           <p className="mt-1 text-xs text-[#787B86]">
@@ -153,7 +156,7 @@ export function TradesTable({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E0E3EB] bg-[#F8F9FD] text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
+              <tr className="border-b border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]/60 text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
                 <th className="py-2.5 pl-4 pr-3">Symbol</th>
                 <th className="py-2.5 px-3">Side</th>
                 <th className="py-2.5 px-3 text-right">Entry</th>
@@ -167,37 +170,37 @@ export function TradesTable({
                 <th className="py-2.5 pl-3 pr-4 text-right">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E0E3EB] text-xs">
+            <tbody className="divide-y divide-[#E0E3EB] dark:divide-[#2A2E39] text-xs">
               {filteredTrades.map((trade) => {
                 const isLong = trade.direction?.toLowerCase() === 'long';
                 const isShort = trade.direction?.toLowerCase() === 'short';
                 const pnlColor =
                   trade.pnl === null || trade.pnl === 0
-                    ? 'text-[#131722]'
+                    ? 'text-[#131722] dark:text-[#D1D4DC]'
                     : trade.pnl > 0
-                      ? 'text-[#089981]'
+                      ? 'text-[#089981] dark:text-[#26A69A]'
                       : 'text-[#F23645]';
 
                 return (
                   <tr
                     key={trade.id}
                     onClick={() => onSelectTrade(trade)}
-                    className="group cursor-pointer hover:bg-[#F8F9FD] transition-colors"
+                    className="group cursor-pointer hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40 transition-colors"
                   >
                     <td className="py-2.5 pl-4 pr-3 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#131722] group-hover:text-[#2962FF] transition-colors">
+                        <span className="font-semibold text-[#131722] dark:text-[#D1D4DC] group-hover:text-[#089981] dark:group-hover:text-[#26A69A] transition-colors">
                           {trade.ticker || 'UNKNOWN'}
                         </span>
                         {trade.timeframe && (
-                          <span className="rounded bg-[#F0F3FA] border border-[#E0E3EB] px-1.5 py-0.5 text-[11px] font-medium text-[#787B86]">
+                          <span className="rounded bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] px-1.5 py-0.5 text-[11px] font-medium text-[#787B86]">
                             {trade.timeframe}
                           </span>
                         )}
                         {trade.needs_review && (
                           <span
                             title="Needs review"
-                            className="inline-flex items-center gap-1 rounded bg-[#FEF3C7] border border-[#F59E0B]/30 px-1.5 py-0.5 text-[10px] font-medium text-[#B45309]"
+                            className="inline-flex items-center gap-1 rounded bg-[#FEF3C7] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/30 px-1.5 py-0.5 text-[10px] font-medium text-[#B45309] dark:text-[#FBBF24]"
                           >
                             <AlertTriangle className="h-3 w-3" />
                             Review
@@ -211,10 +214,10 @@ export function TradesTable({
                         <span
                           className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
                             isLong
-                              ? 'bg-[#E6F5F2] text-[#089981]'
+                              ? 'bg-[#E6F5F2] text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
                               : isShort
-                                ? 'bg-[#FDECEF] text-[#F23645]'
-                                : 'bg-[#F0F3FA] text-[#787B86]'
+                                ? 'bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15 dark:text-[#F23645]'
+                                : 'bg-[#F0F3FA] text-[#787B86] dark:bg-[#2A2E39] dark:text-[#9598A1]'
                           }`}
                         >
                           {isLong && <ArrowUpRight className="h-3 w-3" />}
@@ -226,16 +229,16 @@ export function TradesTable({
                       )}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right text-[#131722] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right text-[#131722] dark:text-[#D1D4DC] tabular-nums whitespace-nowrap">
                       {formatPrice(trade.entry)}
                     </td>
                     <td className="py-2.5 px-3 text-right text-[#F23645] tabular-nums whitespace-nowrap">
                       {formatPrice(trade.stop_loss)}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-[#089981] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right text-[#089981] dark:text-[#26A69A] tabular-nums whitespace-nowrap">
                       {formatPrice(trade.take_profit)}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-medium text-[#131722] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-right font-medium text-[#131722] dark:text-[#D1D4DC] tabular-nums whitespace-nowrap">
                       {formatRatio(trade.risk_reward)}
                     </td>
                     <td className="py-2.5 px-3 text-right text-[#787B86] tabular-nums whitespace-nowrap">
@@ -264,7 +267,7 @@ export function TradesTable({
                           {trade.tags.slice(0, 2).map((tag) => (
                             <span
                               key={tag}
-                              className="rounded bg-[#F0F3FA] border border-[#E0E3EB] px-1.5 py-0.5 text-[11px] text-[#131722]"
+                              className="rounded bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] px-1.5 py-0.5 text-[11px] text-[#131722] dark:text-[#D1D4DC]"
                             >
                               {tag}
                             </span>

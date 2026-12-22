@@ -27,19 +27,19 @@ export function SummaryCards({ trades }: SummaryCardsProps) {
 
   const pnlColorClass =
     totalPnl === null || totalPnl === 0
-      ? 'text-[#131722]'
+      ? 'text-[#131722] dark:text-[#D1D4DC]'
       : totalPnl > 0
-        ? 'text-[#089981]'
+        ? 'text-[#089981] dark:text-[#26A69A]'
         : 'text-[#F23645]';
 
   return (
-    <section className="bg-white border border-[#E0E3EB] rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E0E3EB]">
+    <section className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E0E3EB] dark:divide-[#2A2E39]">
       <div className="px-5 py-4">
         <div className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
           Win Rate
         </div>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tracking-tight text-[#131722] tabular-nums">
+          <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
             {winRate !== null ? `${winRate.toFixed(1)}%` : '—'}
           </span>
           <span className="text-xs text-[#787B86] tabular-nums">
@@ -67,7 +67,7 @@ export function SummaryCards({ trades }: SummaryCardsProps) {
           Avg R:R
         </div>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tracking-tight text-[#131722] tabular-nums">
+          <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
             {avgRR !== null ? `${avgRR.toFixed(2)}R` : '—'}
           </span>
           <span className="text-xs text-[#787B86] tabular-nums">
@@ -81,7 +81,7 @@ export function SummaryCards({ trades }: SummaryCardsProps) {
           Total Trades
         </div>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tracking-tight text-[#131722] tabular-nums">
+          <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
             {totalTrades}
           </span>
           <span className="text-xs text-[#787B86]">Logged setups</span>

@@ -1,20 +1,33 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck, Trash2, X } from 'lucide-react';
-import { getStoredGeminiKey, setStoredGeminiKey } from '../lib/storage';
+import { Eye, EyeOff, KeyRound, ShieldCheck, Trash2, User, X } from 'lucide-react';
+import {
+  getStoredDisplayName,
+  getStoredGeminiKey,
+  setStoredDisplayName,
+  setStoredGeminiKey,
+} from '../lib/storage';
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onKeyChanged: (hasKey: boolean) => void;
+  onDisplayNameChanged: (name: string) => void;
 }
 
-export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalProps) {
+export function SettingsModal({
+  isOpen,
+  onClose,
+  onKeyChanged,
+  onDisplayNameChanged,
+}: SettingsModalProps) {
+  const [displayName, setDisplayName] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
+      setDisplayName(getStoredDisplayName());
       setApiKey(getStoredGeminiKey());
       setShowKey(false);
       setSavedNotice(false);
@@ -25,9 +38,10 @@ export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalPr
 
   function handleSave(e: FormEvent) {
     e.preventDefault();
+    setStoredDisplayName(displayName);
     setStoredGeminiKey(apiKey);
-    const hasKey = Boolean(apiKey.trim());
-    onKeyChanged(hasKey);
+    onDisplayNameChanged(displayName.trim());
+    onKeyChanged(Boolean(apiKey.trim()));
     setSavedNotice(true);
     setTimeout(() => {
       onClose();
@@ -41,34 +55,56 @@ export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalPr
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#131722]/40">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#131722]/50 dark:bg-black/60">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-modal-title"
-        className="w-full max-w-md bg-white border border-[#E0E3EB] rounded-lg overflow-hidden"
+        className="w-full max-w-md bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg overflow-hidden"
       >
-        <div className="px-5 py-3.5 border-b border-[#E0E3EB] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[#2962FF]" />
-            <h2 id="settings-modal-title" className="text-sm font-semibold text-[#131722]">
+            <KeyRound className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+            <h2 id="settings-modal-title" className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
               Settings
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD] transition-colors"
+            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSave} className="p-5 space-y-4">
+          {/* Display Name */}
+          <div>
+            <label
+              htmlFor="display-name-input"
+              className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5"
+            >
+              Display Name (Optional)
+            </label>
+            <div className="relative">
+              <User className="h-4 w-4 text-[#787B86] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="display-name-input"
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="e.g. Biswajit"
+                className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-9 pr-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* BYOK Gemini API Key */}
           <div>
             <label
               htmlFor="gemini-byok-input"
-              className="block text-xs font-medium text-[#131722] mb-1.5"
+              className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5"
             >
               Bring Your Own Gemini API Key (Optional)
             </label>
@@ -81,32 +117,35 @@ export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalPr
                 placeholder="AIza..."
                 autoComplete="off"
                 spellCheck={false}
-                className="w-full rounded-md border border-[#E0E3EB] bg-white pl-3 pr-10 py-2 text-sm font-mono text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] pl-3 pr-10 py-2 text-sm font-mono text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowKey((v) => !v)}
                 aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#787B86] hover:text-[#131722]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]"
               >
                 {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
 
-          <div className="rounded-md border border-[#E0E3EB] bg-[#F8F9FD] p-3 text-xs text-[#787B86] flex items-start gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#089981] shrink-0 mt-0.5" />
+          <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-3 text-xs text-[#787B86] flex items-start gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#089981] dark:text-[#26A69A] shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Your API key is stored <span className="text-[#131722] font-medium">only</span> in
-              this browser&apos;s <code className="font-mono text-[#131722]">localStorage</code> and
-              is never written to the Supabase database. When set, it is sent in the{' '}
-              <code className="font-mono text-[#131722]">x-gemini-key</code> header during
-              screenshot analysis.
+              Your settings are stored{' '}
+              <span className="text-[#131722] dark:text-[#D1D4DC] font-medium">only</span> in this
+              browser&apos;s <code className="font-mono text-[#131722] dark:text-[#D1D4DC]">localStorage</code>{' '}
+              and are never written to the Supabase database. When set, your API key is sent in the{' '}
+              <code className="font-mono text-[#131722] dark:text-[#D1D4DC]">x-gemini-key</code>{' '}
+              header during screenshot analysis.
             </p>
           </div>
 
           {savedNotice && (
-            <p className="text-xs text-[#089981] font-medium">Saved to localStorage.</p>
+            <p className="text-xs text-[#089981] dark:text-[#26A69A] font-medium">
+              Saved to localStorage.
+            </p>
           )}
 
           <div className="flex items-center justify-between pt-1">
@@ -114,7 +153,7 @@ export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalPr
               type="button"
               onClick={handleClear}
               disabled={!apiKey}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] bg-white hover:bg-[#FDECEF] hover:text-[#F23645] disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-medium text-[#787B86] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#FDECEF] dark:hover:bg-[#F23645]/15 hover:text-[#F23645] disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-medium text-[#787B86] transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear Key
@@ -124,7 +163,7 @@ export function SettingsModal({ isOpen, onClose, onKeyChanged }: SettingsModalPr
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md border border-[#E0E3EB] bg-white hover:bg-[#F8F9FD] px-3.5 py-1.5 text-xs font-medium text-[#131722] transition-colors"
+                className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] px-3.5 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
               >
                 Cancel
               </button>

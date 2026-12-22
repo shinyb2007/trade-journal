@@ -14,12 +14,21 @@
       sans-serif;
   }
 
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     background-color: #f0f3fa;
     color: #131722;
   }
 
-  /* Crisp light-mode scrollbar */
+  html.dark body {
+    background-color: #131722;
+    color: #d1d4dc;
+  }
+
+  /* Crisp scrollbar */
   ::-webkit-scrollbar {
     width: 7px;
     height: 7px;
@@ -29,13 +38,25 @@
     background: #f0f3fa;
   }
 
+  html.dark ::-webkit-scrollbar-track {
+    background: #131722;
+  }
+
   ::-webkit-scrollbar-thumb {
     background: #d1d4dc;
     border-radius: 4px;
   }
 
+  html.dark ::-webkit-scrollbar-thumb {
+    background: #2a2e39;
+  }
+
   ::-webkit-scrollbar-thumb:hover {
     background: #b2b5be;
+  }
+
+  html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #363a45;
   }
 }
 

@@ -129,23 +129,23 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-[#131722]/35">
+    <div className="fixed inset-0 z-50 flex justify-end bg-[#131722]/45 dark:bg-black/60">
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-title"
-        className="relative z-10 w-full max-w-lg bg-white border-l border-[#E0E3EB] h-full flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-lg bg-white dark:bg-[#1E222D] border-l border-[#E0E3EB] dark:border-[#2A2E39] h-full flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#E0E3EB] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 id="drawer-title" className="text-base font-semibold text-[#131722] truncate">
+            <h2 id="drawer-title" className="text-base font-semibold text-[#131722] dark:text-[#D1D4DC] truncate">
               {trade.ticker || 'Trade Details'}
             </h2>
             {trade.timeframe && (
-              <span className="rounded bg-[#F0F3FA] border border-[#E0E3EB] px-1.5 py-0.5 text-xs font-medium text-[#787B86]">
+              <span className="rounded bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] px-1.5 py-0.5 text-xs font-medium text-[#787B86]">
                 {trade.timeframe}
               </span>
             )}
@@ -160,7 +160,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD] transition-colors"
+            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -170,8 +170,8 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto p-5 space-y-5">
             {trade.needs_review && (
-              <div className="rounded-md border border-[#F59E0B]/30 bg-[#FEF3C7] px-3.5 py-2.5 text-xs text-[#92400E] flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5" />
+              <div className="rounded-md border border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-3.5 py-2.5 text-xs text-[#92400E] dark:text-[#FBBF24] flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">Flagged for Review</p>
                   {trade.review_reasons && trade.review_reasons.length > 0 && (
@@ -205,12 +205,12 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
               </div>
             </div>
 
-            <hr className="border-[#E0E3EB]" />
+            <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
 
             {/* Outcome & PnL */}
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#131722] mb-2">
+                <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-2">
                   Outcome Status
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -221,8 +221,8 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                       onClick={() => setStatus(opt.value)}
                       className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                         status === opt.value
-                          ? 'border-[#2962FF] bg-[#2962FF] text-white'
-                          : 'border-[#E0E3EB] bg-white text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD]'
+                          ? 'border-[#089981] bg-[#089981] text-white dark:border-[#26A69A] dark:bg-[#26A69A]'
+                          : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]'
                       }`}
                     >
                       {opt.label}
@@ -232,7 +232,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
               </div>
 
               <div>
-                <label htmlFor="trade-pnl" className="block text-xs font-medium text-[#131722] mb-1">
+                <label htmlFor="trade-pnl" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                   PnL ($)
                 </label>
                 <input
@@ -242,19 +242,19 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                   value={pnlInput}
                   onChange={(e) => setPnlInput(e.target.value)}
                   placeholder="e.g. 245.50 or -100"
-                  className="w-full rounded-md border border-[#E0E3EB] bg-white px-3 py-2 text-sm tabular-nums text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm tabular-nums text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="trade-tags" className="block text-xs font-medium text-[#131722] mb-1">
+                <label htmlFor="trade-tags" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                   Setup Tags
                 </label>
-                <div className="rounded-md border border-[#E0E3EB] bg-white p-2 flex flex-wrap items-center gap-1.5 focus-within:border-[#2962FF]">
+                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-2 flex flex-wrap items-center gap-1.5 focus-within:border-[#089981]">
                   {tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 rounded bg-[#F0F3FA] border border-[#E0E3EB] px-2 py-0.5 text-xs font-medium text-[#131722]"
+                      className="inline-flex items-center gap-1 rounded bg-[#F0F3FA] dark:bg-[#2A2E39] border border-[#E0E3EB] dark:border-[#2A2E39] px-2 py-0.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
                     >
                       {tag}
                       <button
@@ -273,13 +273,13 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                     onChange={(e) => setTagDraft(e.target.value)}
                     onKeyDown={handleTagKeyDown}
                     placeholder="Add tag & press Enter..."
-                    className="flex-1 min-w-[140px] bg-transparent px-1 py-0.5 text-xs text-[#131722] placeholder:text-[#787B86]/60 focus:outline-none"
+                    className="flex-1 min-w-[140px] bg-transparent px-1 py-0.5 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:outline-none"
                   />
                   {tagDraft.trim() && (
                     <button
                       type="button"
                       onClick={() => addTag(tagDraft)}
-                      className="inline-flex items-center gap-1 rounded bg-[#E3ECFF] text-[#2962FF] px-2 py-0.5 text-xs font-medium"
+                      className="inline-flex items-center gap-1 rounded bg-[#E6F5F2] dark:bg-[#26A69A]/15 text-[#089981] dark:text-[#26A69A] px-2 py-0.5 text-xs font-medium"
                     >
                       <Plus className="h-3 w-3" />
                       Add
@@ -289,7 +289,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
               </div>
 
               <div>
-                <label htmlFor="trade-notes" className="block text-xs font-medium text-[#131722] mb-1">
+                <label htmlFor="trade-notes" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                   General Notes
                 </label>
                 <textarea
@@ -298,18 +298,20 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Market context, higher timeframe bias, catalysts..."
-                  className="w-full rounded-md border border-[#E0E3EB] bg-white px-3 py-2 text-sm text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none resize-y"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none resize-y"
                 />
               </div>
             </div>
 
-            <hr className="border-[#E0E3EB]" />
+            <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
 
             {/* Trading Psychology */}
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-medium text-[#131722]">Mistakes</label>
+                  <label className="text-xs font-medium text-[#131722] dark:text-[#D1D4DC]">
+                    Mistakes
+                  </label>
                   {mistakeTags.length > 0 && (
                     <span className="text-[11px] font-medium text-[#F23645] tabular-nums">
                       {mistakeTags.length} selected
@@ -326,8 +328,8 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                         onClick={() => toggleMistakeTag(tag)}
                         className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                           active
-                            ? 'border-[#F23645]/40 bg-[#FDECEF] text-[#F23645]'
-                            : 'border-[#E0E3EB] bg-white text-[#787B86] hover:text-[#131722] hover:bg-[#F8F9FD]'
+                            ? 'border-[#F23645]/40 bg-[#FDECEF] dark:bg-[#F23645]/15 text-[#F23645]'
+                            : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]'
                         }`}
                       >
                         {tag}
@@ -340,7 +342,7 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
               <div>
                 <label
                   htmlFor="trade-mistake-notes"
-                  className="block text-xs font-medium text-[#131722] mb-1"
+                  className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1"
                 >
                   Mistake Notes
                 </label>
@@ -350,14 +352,14 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                   value={mistakeNotes}
                   onChange={(e) => setMistakeNotes(e.target.value)}
                   placeholder="What triggered the mistake? How to avoid it next time..."
-                  className="w-full rounded-md border border-[#E0E3EB] bg-white px-3 py-2 text-sm text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none resize-y"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#F23645] focus:outline-none resize-y"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="trade-went-well"
-                  className="block text-xs font-medium text-[#089981] mb-1"
+                  className="block text-xs font-medium text-[#089981] dark:text-[#26A69A] mb-1"
                 >
                   What Went Well
                 </label>
@@ -367,24 +369,24 @@ export function TradeEditDrawer({ trade, onClose, onUpdated }: TradeEditDrawerPr
                   value={whatWentWell}
                   onChange={(e) => setWhatWentWell(e.target.value)}
                   placeholder="Waited for confirmation, respected stop loss, scaled cleanly..."
-                  className="w-full rounded-md border border-[#E0E3EB] bg-white px-3 py-2 text-sm text-[#131722] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none resize-y"
+                  className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none resize-y"
                 />
               </div>
             </div>
 
             {error && (
-              <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] px-3 py-2 text-xs text-[#F23645]">
+              <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] dark:bg-[#F23645]/10 px-3 py-2 text-xs text-[#F23645]">
                 {error}
               </div>
             )}
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3.5 border-t border-[#E0E3EB] bg-[#F8F9FD] flex items-center justify-end gap-2">
+          <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[#E0E3EB] bg-white hover:bg-[#F0F3FA] px-4 py-1.5 text-xs font-medium text-[#131722] transition-colors"
+              className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
             >
               Cancel
             </button>
@@ -413,10 +415,10 @@ function InfoCell({
   capitalize?: boolean;
 }) {
   return (
-    <div className="rounded-md border border-[#E0E3EB] bg-[#F8F9FD] px-2.5 py-2">
+    <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2.5 py-2">
       <div className="text-[10px] font-medium uppercase tracking-wider text-[#787B86]">{label}</div>
       <div
-        className={`mt-0.5 text-xs font-semibold text-[#131722] tabular-nums truncate ${
+        className={`mt-0.5 text-xs font-semibold text-[#131722] dark:text-[#D1D4DC] tabular-nums truncate ${
           capitalize ? 'capitalize' : ''
         }`}
       >

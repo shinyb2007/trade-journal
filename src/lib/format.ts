@@ -52,16 +52,16 @@ export const STATUS_OPTIONS: { value: TradeStatus; label: string }[] = [
 export function getStatusBadgeClasses(status: TradeStatus | string | null | undefined): string {
   switch (status) {
     case 'win':
-      return 'bg-[#E6F5F2] text-[#089981] border-[#089981]/20';
+      return 'bg-[#E6F5F2] text-[#089981] border-[#089981]/20 dark:bg-[#26A69A]/15 dark:text-[#26A69A] dark:border-[#26A69A]/30';
     case 'loss':
-      return 'bg-[#FDECEF] text-[#F23645] border-[#F23645]/20';
+      return 'bg-[#FDECEF] text-[#F23645] border-[#F23645]/20 dark:bg-[#F23645]/15 dark:text-[#F23645] dark:border-[#F23645]/30';
     case 'open':
-      return 'bg-[#E3ECFF] text-[#2962FF] border-[#2962FF]/20';
+      return 'bg-[#E3ECFF] text-[#2962FF] border-[#2962FF]/20 dark:bg-[#2962FF]/15 dark:text-[#5B8DEF] dark:border-[#2962FF]/30';
     case 'breakeven':
-      return 'bg-[#FEF3C7] text-[#B45309] border-[#F59E0B]/30';
+      return 'bg-[#FEF3C7] text-[#B45309] border-[#F59E0B]/30 dark:bg-[#F59E0B]/15 dark:text-[#FBBF24] dark:border-[#F59E0B]/30';
     case 'unset':
     default:
-      return 'bg-[#F0F3FA] text-[#787B86] border-[#E0E3EB]';
+      return 'bg-[#F0F3FA] text-[#787B86] border-[#E0E3EB] dark:bg-[#2A2E39]/60 dark:text-[#9598A1] dark:border-[#2A2E39]';
   }
 }
 
