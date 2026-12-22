@@ -1,15 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  Download,
   RefreshCw,
   Search,
   Upload,
 } from 'lucide-react';
 import type { Trade, TradeStatus } from '../types/trade';
 import type { FeeMode } from '../lib/storage';
-import { detectTiltTradeIds, getEffectivePnl } from '../lib/analytics';
+import {
+  detectTiltTradeIds,
+  formatRMultiple,
+  getEffectivePnl,
+  getTradeRValue,
+} from '../lib/analytics';
 import {
   STATUS_OPTIONS,
   formatCurrency,
@@ -23,6 +29,10 @@ import {
 interface TradesTableProps {
   trades: Trade[];
   feeMode: FeeMode;
+  blurBalance: boolean;
+  rOnlyMode: boolean;
+  highlightedTradeId: string | null;
+  onFilteredIdsChange?: (ids: string[]) => void;
   loading: boolean;
   error: string | null;
   onSelectTrade: (trade: Trade) => void;
@@ -30,9 +40,22 @@ interface TradesTableProps {
   onOpenUpload: () => void;
 }
 
+function escapeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  const str = Array.isArray(value) ? value.join('; ') : String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
 export function TradesTable({
   trades,
   feeMode,
+  blurBalance,
+  rOnlyMode,
+  highlightedTradeId,
+  onFilteredIdsChange,
   loading,
   error,
   onSelectTrade,
@@ -58,6 +81,77 @@ export function TradesTable({
     });
   }, [trades, search, statusFilter]);
 
+  useEffect(() => {
+    onFilteredIdsChange?.(filteredTrades.map((t) => t.id));
+  }, [filteredTrades, onFilteredIdsChange]);
+
+  function handleExportCsv() {
+    const headers = [
+      'Date',
+      'Ticker',
+      'Timeframe',
+      'Direction',
+      'Entry',
+      'Stop Loss',
+      'Take Profit',
+      'R:R',
+      'Move %',
+      'Status',
+      'PnL',
+      'Fee',
+      'Hold (min)',
+      'Setup Tag',
+      'Emotion',
+      'Execution Stars',
+      'Loss Type',
+      'Mistake Tags',
+      'What Went Well',
+      'Mistake Notes',
+      'Notes',
+    ];
+
+    const rows = filteredTrades.map((t) => [
+      t.visible_date || formatDate(t.created_at),
+      t.ticker ?? '',
+      t.timeframe ?? '',
+      t.direction ?? '',
+      t.entry ?? '',
+      t.stop_loss ?? '',
+      t.take_profit ?? '',
+      t.risk_reward ?? '',
+      t.move_pct ?? '',
+      t.status ?? '',
+      t.pnl ?? '',
+      t.fee_amount ?? '',
+      t.hold_minutes ?? '',
+      t.setup_tag ?? '',
+      t.emotion ?? '',
+      t.execution_stars ?? '',
+      t.loss_type ?? '',
+      t.mistake_tags ?? [],
+      t.what_went_well ?? '',
+      t.mistake_notes ?? '',
+      t.notes ?? '',
+    ]);
+
+    const csvContent = [
+      headers.map(escapeCsvCell).join(','),
+      ...rows.map((r) => r.map(escapeCsvCell).join(',')),
+    ].join('\r\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `trade-journal-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
+
   return (
     <section
       id="journal-section"
@@ -75,13 +169,25 @@ export function TradesTable({
             onClick={onRefresh}
             disabled={loading}
             title="Refresh trades"
-            className="inline-flex items-center justify-center rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] disabled:opacity-50 transition-colors"
+            className="no-print inline-flex items-center justify-center rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
+
+          {filteredTrades.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              title="Export filtered trades as CSV"
+              className="no-print inline-flex items-center gap-1 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-2.5 py-1 text-xs font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="no-print flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           {/* Flat Pill Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto">
             <button
@@ -152,7 +258,7 @@ export function TradesTable({
             <button
               type="button"
               onClick={onOpenUpload}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] text-white font-medium text-xs px-3.5 py-2 transition-colors"
+              className="no-print mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] text-white font-medium text-xs px-3.5 py-2 transition-colors"
             >
               <Upload className="h-3.5 w-3.5" />
               Log Trade
@@ -173,7 +279,7 @@ export function TradesTable({
                 <th className="py-2.5 px-3 text-right">Move %</th>
                 <th className="py-2.5 px-3">Status</th>
                 <th className="py-2.5 px-3 text-right">
-                  {feeMode === 'net' ? 'Net PnL' : 'PnL'}
+                  {rOnlyMode ? 'R-Mult' : feeMode === 'net' ? 'Net PnL' : 'PnL'}
                 </th>
                 <th className="py-2.5 px-3">Setup / Tags</th>
                 <th className="py-2.5 pl-3 pr-4 text-right">Date</th>
@@ -184,11 +290,15 @@ export function TradesTable({
                 const isLong = trade.direction?.toLowerCase() === 'long';
                 const isShort = trade.direction?.toLowerCase() === 'short';
                 const displayPnl = getEffectivePnl(trade, feeMode);
+                const rVal = getTradeRValue(trade);
+                const metricVal = rOnlyMode ? rVal : displayPnl;
                 const isTilt = tiltTradeIds.has(trade.id);
+                const isHighlighted = highlightedTradeId === trade.id;
+
                 const pnlColor =
-                  displayPnl === null || displayPnl === 0
+                  metricVal === null || metricVal === 0
                     ? 'text-[#131722] dark:text-[#D1D4DC]'
-                    : displayPnl > 0
+                    : metricVal > 0
                       ? 'text-[#089981] dark:text-[#26A69A]'
                       : 'text-[#F23645]';
 
@@ -196,7 +306,11 @@ export function TradesTable({
                   <tr
                     key={trade.id}
                     onClick={() => onSelectTrade(trade)}
-                    className="group cursor-pointer hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40 transition-colors"
+                    className={`group cursor-pointer transition-colors ${
+                      isHighlighted
+                        ? 'bg-[#E6F5F2]/70 dark:bg-[#26A69A]/15'
+                        : 'hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40'
+                    }`}
                   >
                     <td className="py-2.5 pl-4 pr-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
@@ -275,9 +389,9 @@ export function TradesTable({
                     </td>
 
                     <td
-                      className={`py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap ${pnlColor}`}
+                      className={`py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap ${pnlColor} ${blurClass}`}
                     >
-                      {formatCurrency(displayPnl)}
+                      {rOnlyMode ? formatRMultiple(rVal) : formatCurrency(displayPnl)}
                     </td>
 
                     <td className="py-2.5 px-3 max-w-[190px]">

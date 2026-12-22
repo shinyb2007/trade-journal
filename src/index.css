@@ -72,3 +72,20 @@
 .animate-scan-progress {
   animation: scanProgress 1.3s ease-in-out infinite;
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #131722 !important;
+  }
+
+  .print-container {
+    padding-left: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}

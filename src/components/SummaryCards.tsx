@@ -1,15 +1,23 @@
 import type { Trade } from '../types/trade';
 import type { FeeMode } from '../lib/storage';
-import { getEffectivePnl } from '../lib/analytics';
+import { formatRMultiple, getEffectivePnl, getTradeRValue } from '../lib/analytics';
 import { formatCurrency } from '../lib/format';
 
 interface SummaryCardsProps {
   trades: Trade[];
   feeMode: FeeMode;
+  blurBalance: boolean;
+  rOnlyMode: boolean;
   onChangeFeeMode: (mode: FeeMode) => void;
 }
 
-export function SummaryCards({ trades, feeMode, onChangeFeeMode }: SummaryCardsProps) {
+export function SummaryCards({
+  trades,
+  feeMode,
+  blurBalance,
+  rOnlyMode,
+  onChangeFeeMode,
+}: SummaryCardsProps) {
   const totalTrades = trades.length;
 
   const wins = trades.filter((t) => t.status === 'win').length;
@@ -29,12 +37,21 @@ export function SummaryCards({ trades, feeMode, onChangeFeeMode }: SummaryCardsP
   const hasPnl = pnlValues.length > 0;
   const totalPnl = hasPnl ? pnlValues.reduce((acc, v) => acc + v, 0) : null;
 
+  const rValues = trades
+    .map((t) => getTradeRValue(t))
+    .filter((v): v is number => v !== null);
+  const hasR = rValues.length > 0;
+  const totalR = hasR ? rValues.reduce((acc, v) => acc + v, 0) : null;
+
+  const displayMetric = rOnlyMode ? totalR : totalPnl;
   const pnlColorClass =
-    totalPnl === null || totalPnl === 0
+    displayMetric === null || displayMetric === 0
       ? 'text-[#131722] dark:text-[#D1D4DC]'
-      : totalPnl > 0
+      : displayMetric > 0
         ? 'text-[#089981] dark:text-[#26A69A]'
         : 'text-[#F23645]';
+
+  const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
 
   return (
     <section className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E0E3EB] dark:divide-[#2A2E39]">
@@ -55,39 +72,55 @@ export function SummaryCards({ trades, feeMode, onChangeFeeMode }: SummaryCardsP
       <div className="px-5 py-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
-            {feeMode === 'net' ? 'Net PnL' : 'Gross PnL'}
+            {rOnlyMode ? 'Net R-Multiple' : feeMode === 'net' ? 'Net PnL' : 'Gross PnL'}
           </span>
-          <div className="inline-flex rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F0F3FA] dark:bg-[#131722] p-0.5 text-[10px] font-medium">
-            <button
-              type="button"
-              onClick={() => onChangeFeeMode('gross')}
-              className={`rounded px-1.5 py-0.5 transition-colors ${
-                feeMode === 'gross'
-                  ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC]'
-                  : 'text-[#787B86]'
-              }`}
-            >
-              Gross
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeFeeMode('net')}
-              className={`rounded px-1.5 py-0.5 transition-colors ${
-                feeMode === 'net'
-                  ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC]'
-                  : 'text-[#787B86]'
-              }`}
-            >
-              Net
-            </button>
-          </div>
+          {!rOnlyMode && (
+            <div className="no-print inline-flex rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F0F3FA] dark:bg-[#131722] p-0.5 text-[10px] font-medium">
+              <button
+                type="button"
+                onClick={() => onChangeFeeMode('gross')}
+                className={`rounded px-1.5 py-0.5 transition-colors ${
+                  feeMode === 'gross'
+                    ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC]'
+                    : 'text-[#787B86]'
+                }`}
+              >
+                Gross
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeFeeMode('net')}
+                className={`rounded px-1.5 py-0.5 transition-colors ${
+                  feeMode === 'net'
+                    ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC]'
+                    : 'text-[#787B86]'
+                }`}
+              >
+                Net
+              </button>
+            </div>
+          )}
         </div>
         <div className="mt-1 flex items-baseline gap-2">
-          <span className={`text-2xl font-semibold tracking-tight tabular-nums ${pnlColorClass}`}>
-            {hasPnl ? formatCurrency(totalPnl) : '—'}
+          <span
+            className={`text-2xl font-semibold tracking-tight tabular-nums ${pnlColorClass} ${blurClass}`}
+          >
+            {rOnlyMode
+              ? hasR
+                ? formatRMultiple(totalR)
+                : '—'
+              : hasPnl
+                ? formatCurrency(totalPnl)
+                : '—'}
           </span>
           <span className="text-xs text-[#787B86] tabular-nums">
-            {hasPnl ? `${pnlValues.length} logged` : 'No PnL'}
+            {rOnlyMode
+              ? hasR
+                ? `${rValues.length} closed`
+                : 'No closed'
+              : hasPnl
+                ? `${pnlValues.length} logged`
+                : 'No PnL'}
           </span>
         </div>
       </div>

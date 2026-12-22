@@ -23,13 +23,16 @@ import {
   formatRatio,
   normalizeAnalyzeResponse,
 } from '../lib/format';
-import type { NormalizedAnalyzeResult, TradeStatus } from '../types/trade';
+import type { NormalizedAnalyzeResult, Trade, TradeStatus } from '../types/trade';
 
 interface UploadScreenshotModalProps {
   isOpen: boolean;
   accessToken: string;
+  todayBias?: string | null;
+  recentTrades: Trade[];
   onClose: () => void;
   onSuccess: () => void;
+  onSavedLoss?: () => void;
 }
 
 const PRE_SAVE_OUTCOMES: { value: Exclude<TradeStatus, 'unset'>; label: string }[] = [
@@ -42,8 +45,11 @@ const PRE_SAVE_OUTCOMES: { value: Exclude<TradeStatus, 'unset'>; label: string }
 export function UploadScreenshotModal({
   isOpen,
   accessToken,
+  todayBias,
+  recentTrades,
   onClose,
   onSuccess,
+  onSavedLoss,
 }: UploadScreenshotModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -76,6 +82,7 @@ export function UploadScreenshotModal({
   const [emotion, setEmotion] = useState<string | null>(null);
   const [executionStars, setExecutionStars] = useState<number | null>(null);
   const [quickNote, setQuickNote] = useState('');
+  const [tiltCountdown, setTiltCountdown] = useState(0);
 
   const resetState = useCallback(() => {
     setIsDragging(false);
@@ -100,7 +107,35 @@ export function UploadScreenshotModal({
     setEmotion(null);
     setExecutionStars(null);
     setQuickNote('');
+    setTiltCountdown(0);
   }, []);
+
+  // 3-Second Anti-Tilt Speed Bump if >= 3 trades were logged in the last 15 minutes
+  useEffect(() => {
+    if (!result) return;
+    const fifteenMinAgo = Date.now() - 15 * 60 * 1000;
+    const recentCount = recentTrades.filter((t) => {
+      const ms = new Date(t.created_at).getTime();
+      return Number.isFinite(ms) && ms >= fifteenMinAgo;
+    }).length;
+
+    if (recentCount < 3) {
+      setTiltCountdown(0);
+      return;
+    }
+
+    setTiltCountdown(3);
+    const id = window.setInterval(() => {
+      setTiltCountdown((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [result, recentTrades]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -308,6 +343,9 @@ export function UploadScreenshotModal({
         .eq('id', targetTradeId);
 
       if (updateError) throw updateError;
+      if (outcome === 'loss') {
+        onSavedLoss?.();
+      }
       onSuccess();
       onClose();
     } catch (err) {
@@ -792,6 +830,15 @@ export function UploadScreenshotModal({
                   className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-xs text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none"
                 />
               </div>
+              {/* Today's Locked Pre-Market Bias Reminder */}
+              {todayBias && todayBias.trim() !== '' && (
+                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2 text-xs text-[#787B86]">
+                  <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+                    Morning Bias:{' '}
+                  </span>
+                  {todayBias}
+                </div>
+              )}
             </div>
           )}
 
@@ -799,6 +846,15 @@ export function UploadScreenshotModal({
             <div className="rounded-md border border-[#F23645]/30 bg-[#FDECEF] dark:bg-[#F23645]/10 px-3.5 py-2.5 text-xs text-[#F23645] flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{error}</span>
+              {/* Today's Locked Pre-Market Bias Reminder */}
+              {todayBias && todayBias.trim() !== '' && (
+                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2 text-xs text-[#787B86]">
+                  <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+                    Morning Bias:{' '}
+                  </span>
+                  {todayBias}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -818,12 +874,12 @@ export function UploadScreenshotModal({
 
               <button
                 type="button"
-                disabled={savingTagging}
+                disabled={savingTagging || tiltCountdown > 0}
                 onClick={handleSaveReviewAndTag}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] disabled:opacity-50 px-4 py-1.5 text-xs font-semibold text-white transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] disabled:opacity-50 px-4 py-1.5 text-xs font-semibold text-white transition-colors tabular-nums"
               >
                 {savingTagging && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Save Trade
+                {tiltCountdown > 0 ? `Breathe… ${tiltCountdown}s` : 'Save Trade'}
               </button>
             </>
           ) : (

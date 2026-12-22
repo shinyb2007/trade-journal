@@ -13,20 +13,25 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, Calendar, Clock, ShieldCheck, Sparkles } from 'lucide-react';
-import type { Trade } from '../types/trade';
+import { AlertTriangle, Calendar, Clock, Printer, ShieldCheck, Sparkles } from 'lucide-react';
+import type { DailyLog, Trade } from '../types/trade';
 import type { FeeMode } from '../lib/storage';
 import {
   CLOSED_STATUSES,
   formatHoldDuration,
   getEffectivePnl,
+  getTradeDayKey,
   isRuleViolation,
+  toLocalDayKey,
 } from '../lib/analytics';
 import { formatCurrency, formatDate, formatRatio } from '../lib/format';
 
 interface AnalyticsSectionProps {
   trades: Trade[];
+  dailyLogs: DailyLog[];
   feeMode: FeeMode;
+  blurBalance: boolean;
+  rOnlyMode: boolean;
   onChangeFeeMode: (mode: FeeMode) => void;
   resolvedTheme: 'light' | 'dark';
   onSelectTrade: (trade: Trade) => void;
@@ -89,7 +94,10 @@ interface HourStat {
 
 export function AnalyticsSection({
   trades,
+  dailyLogs,
   feeMode,
+  blurBalance,
+  rOnlyMode,
   onChangeFeeMode,
   resolvedTheme,
   onSelectTrade,
@@ -452,6 +460,66 @@ export function AnalyticsSection({
           ? 'bg-[#F59E0B]'
           : 'bg-[#F23645]';
 
+  // 8. 12-Week Calendar Heatmap (84 days grouped into 12 columns x 7 rows)
+  const calendarWeeks = useMemo(() => {
+    const dayStats = new Map<string, { count: number; pnl: number; offDayReason: string | null }>();
+
+    for (const log of dailyLogs) {
+      if (log.is_off_day && log.day) {
+        dayStats.set(log.day, {
+          count: 0,
+          pnl: 0,
+          offDayReason: log.off_day_reason || 'Off-Day',
+        });
+      }
+    }
+
+    for (const t of trades) {
+      const key = getTradeDayKey(t);
+      if (!key) continue;
+      const prev = dayStats.get(key) ?? { count: 0, pnl: 0, offDayReason: null };
+      const eff = getEffectivePnl(t, feeMode) ?? 0;
+      dayStats.set(key, {
+        count: prev.count + 1,
+        pnl: Number((prev.pnl + eff).toFixed(2)),
+        offDayReason: prev.offDayReason,
+      });
+    }
+
+    const today = new Date();
+    const totalDays = 84;
+    const days: {
+      key: string;
+      label: string;
+      count: number;
+      pnl: number;
+      offDayReason: string | null;
+    }[] = [];
+
+    for (let i = totalDays - 1; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const key = toLocalDayKey(d);
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const stat = dayStats.get(key);
+      days.push({
+        key,
+        label,
+        count: stat?.count ?? 0,
+        pnl: stat?.pnl ?? 0,
+        offDayReason: stat?.offDayReason ?? null,
+      });
+    }
+
+    const weeks: (typeof days)[] = [];
+    for (let w = 0; w < 12; w++) {
+      weeks.push(days.slice(w * 7, w * 7 + 7));
+    }
+    return weeks;
+  }, [trades, dailyLogs, feeMode]);
+
+  const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
+
   return (
     <section id="analytics-section" className="space-y-3">
       {/* Row 1: "What's My Edge?" Bio + Discipline Score (0–100%) + Rule Violation Leak */}
@@ -479,6 +547,15 @@ export function AnalyticsSection({
               <span className="text-[11px] text-[#787B86] tabular-nums hidden sm:inline">
                 ({reviewedCount} trades)
               </span>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                title="Print PDF Report"
+                className="no-print inline-flex items-center gap-1 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-2 py-1 text-[11px] font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] transition-colors"
+              >
+                <Printer className="h-3 w-3" />
+                <span className="hidden sm:inline">Print Report</span>
+              </button>
             </div>
           </div>
 
@@ -500,7 +577,7 @@ export function AnalyticsSection({
 
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span
-              className={`text-2xl font-semibold tabular-nums ${
+              className={`text-2xl font-semibold tabular-nums ${blurClass} ${
                 closedCount === 0
                   ? 'text-[#131722] dark:text-[#D1D4DC]'
                   : ruleLeak < 0
@@ -516,7 +593,7 @@ export function AnalyticsSection({
           </div>
 
           <p className="mt-1.5 text-[11px] text-[#787B86]">
-            Actual PnL minus Disciplined PnL ({formatCurrency(disciplinedPnl)})
+            Actual PnL minus Disciplined PnL (<span className={blurClass}>{formatCurrency(disciplinedPnl)}</span>)
           </p>
         </div>
       </div>
@@ -1131,6 +1208,69 @@ export function AnalyticsSection({
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Row 4: GitHub-Style 12-Week Calendar Heatmap */}
+      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+            12-Week Calendar Heatmap
+          </h2>
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-[#787B86]">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#089981] dark:bg-[#26A69A] inline-block" />
+              Net Win
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#F23645] inline-block" />
+              Net Loss
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#2962FF]/45 inline-block" />
+              Off-Day
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] inline-block" />
+              No Activity
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 overflow-x-auto py-1">
+          {calendarWeeks.map((week, wIdx) => (
+            <div key={wIdx} className="grid grid-rows-7 gap-1">
+              {week.map((day) => {
+                let cellClass =
+                  'bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39]';
+                if (day.count > 0) {
+                  cellClass =
+                    day.pnl > 0
+                      ? 'bg-[#089981] dark:bg-[#26A69A]'
+                      : day.pnl < 0
+                        ? 'bg-[#F23645]'
+                        : 'bg-[#787B86]/60';
+                } else if (day.offDayReason) {
+                  cellClass = 'bg-[#2962FF]/45';
+                }
+
+                const tooltipText =
+                  day.count > 0
+                    ? `${day.label}: ${day.count} ${day.count === 1 ? 'trade' : 'trades'} (${formatCurrency(day.pnl)})`
+                    : day.offDayReason
+                      ? `${day.label}: Off-Day (${day.offDayReason})`
+                      : `${day.label}: No activity`;
+
+                return (
+                  <span
+                    key={day.key}
+                    title={tooltipText}
+                    className={`h-3 w-3 rounded-[2px] ${cellClass}`}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </section>

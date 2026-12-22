@@ -4,6 +4,9 @@ const DISPLAY_NAME_STORAGE_KEY = 'trade_journal_display_name';
 const DAILY_RULE_STORAGE_KEY = 'trade_journal_daily_rule';
 const CUSTOM_QUOTES_STORAGE_KEY = 'trade_journal_custom_quotes';
 const FEE_MODE_STORAGE_KEY = 'trade_journal_fee_mode';
+const COOLDOWN_UNTIL_STORAGE_KEY = 'trade_journal_cooldown_until';
+const BLUR_BALANCE_STORAGE_KEY = 'trade_journal_blur_balance';
+const R_ONLY_STORAGE_KEY = 'trade_journal_r_only';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type FeeMode = 'gross' | 'net';
@@ -123,6 +126,61 @@ export function getStoredFeeMode(): FeeMode {
 export function setStoredFeeMode(mode: FeeMode): void {
   try {
     localStorage.setItem(FEE_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredCooldownUntil(): number | null {
+  try {
+    const raw = localStorage.getItem(COOLDOWN_UNTIL_STORAGE_KEY);
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > Date.now() ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredCooldownUntil(ts: number | null): void {
+  try {
+    if (ts && Number.isFinite(ts) && ts > Date.now()) {
+      localStorage.setItem(COOLDOWN_UNTIL_STORAGE_KEY, String(ts));
+    } else {
+      localStorage.removeItem(COOLDOWN_UNTIL_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredBlurBalance(): boolean {
+  try {
+    return localStorage.getItem(BLUR_BALANCE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setStoredBlurBalance(val: boolean): void {
+  try {
+    localStorage.setItem(BLUR_BALANCE_STORAGE_KEY, String(val));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getStoredROnlyMode(): boolean {
+  try {
+    return localStorage.getItem(R_ONLY_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setStoredROnlyMode(val: boolean): void {
+  try {
+    localStorage.setItem(R_ONLY_STORAGE_KEY, String(val));
   } catch {
     // Ignore storage errors
   }

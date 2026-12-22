@@ -95,3 +95,39 @@ export function formatHoldDuration(minutes: number | null | undefined): string {
   const mins = rounded % 60;
   return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
 }
+
+export function toLocalDayKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getTradeDayKey(trade: Trade): string | null {
+  const raw = trade.visible_date || trade.created_at;
+  if (!raw) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+    return raw.trim();
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return toLocalDayKey(parsed);
+}
+
+export function getTradeRValue(trade: Trade): number | null {
+  if (trade.status === 'win') {
+    if (typeof trade.risk_reward === 'number' && Number.isFinite(trade.risk_reward) && trade.risk_reward > 0) {
+      return trade.risk_reward;
+    }
+    return 1;
+  }
+  if (trade.status === 'loss') return -1;
+  if (trade.status === 'breakeven') return 0;
+  return null;
+}
+
+export function formatRMultiple(val: number | null | undefined): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '—';
+  const sign = val > 0 ? '+' : '';
+  return `${sign}${val.toFixed(2)}R`;
+}

@@ -73,3 +73,19 @@ export interface NormalizedAnalyzeResult {
   review_reasons: string[];
   raw: Record<string, unknown>;
 }
+
+export type EnergyLevel = 'high' | 'normal' | 'low';
+
+export interface DailyLog {
+  id: string;
+  user_id: string;
+  day: string;
+  energy: EnergyLevel | null;
+  pre_market_bias: string | null;
+  daily_rule: string | null;
+  is_off_day: boolean;
+  off_day_reason: string | null;
+  shutdown_mood: string | null;
+  next_day_note: string | null;
+  created_at: string;
+}

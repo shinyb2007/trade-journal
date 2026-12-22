@@ -3,18 +3,26 @@ import type { Session } from '@supabase/supabase-js';
 import { Loader2, Newspaper } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import {
+  getStoredBlurBalance,
+  getStoredCooldownUntil,
   getStoredDisplayName,
   getStoredFeeMode,
   getStoredGeminiKey,
+  getStoredROnlyMode,
   getStoredTheme,
+  setStoredBlurBalance,
+  setStoredCooldownUntil,
   setStoredFeeMode,
+  setStoredROnlyMode,
   setStoredTheme,
   type FeeMode,
   type ThemePreference,
 } from './lib/storage';
-import type { Trade } from './types/trade';
+import { toLocalDayKey } from './lib/analytics';
+import type { DailyLog, Trade } from './types/trade';
 import { AuthScreen } from './components/AuthScreen';
 import { SidebarNav, TopToolbar, type NavSection } from './components/Header';
+import { CoolingOffBanner } from './components/CoolingOffBanner';
 import { GreetingBar } from './components/GreetingBar';
 import { SummaryCards } from './components/SummaryCards';
 import { AnalyticsSection } from './components/AnalyticsSection';
@@ -23,6 +31,10 @@ import { UploadScreenshotModal } from './components/UploadScreenshotModal';
 import { TradeEditDrawer } from './components/TradeEditDrawer';
 import { SettingsModal } from './components/SettingsModal';
 import { RiskCalculatorModal } from './components/RiskCalculatorModal';
+import { PreMarketModal } from './components/PreMarketModal';
+import { ShutdownModal } from './components/ShutdownModal';
+import { CommandBar } from './components/CommandBar';
+import { CheatSheetDrawer } from './components/CheatSheetDrawer';
 
 function resolveUserName(session: Session | null, customName: string): string {
   if (customName.trim()) return customName.trim();
@@ -46,15 +58,29 @@ export default function App() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoading, setTradesLoading] = useState(false);
   const [tradesError, setTradesError] = useState<string | null>(null);
+  const [dailyLogs, setDailyLogs] = useState<DailyLog[]>([]);
 
   const [activeNav, setActiveNav] = useState<NavSection>('journal');
   const [uploadOpen, setUploadOpen] = useState(false);
   const [riskCalcOpen, setRiskCalcOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [preMarketOpen, setPreMarketOpen] = useState(false);
+  const [preMarketMode, setPreMarketMode] = useState<'checkin' | 'offday'>('checkin');
+  const [shutdownOpen, setShutdownOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
+  const [syncedRuleVersion, setSyncedRuleVersion] = useState(0);
+
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+  const [filteredTradeIds, setFilteredTradeIds] = useState<string[]>([]);
+  const [highlightedTradeId, setHighlightedTradeId] = useState<string | null>(null);
+
   const [hasCustomGeminiKey, setHasCustomGeminiKey] = useState(() => Boolean(getStoredGeminiKey()));
   const [customDisplayName, setCustomDisplayName] = useState(() => getStoredDisplayName());
   const [feeMode, setFeeMode] = useState<FeeMode>(() => getStoredFeeMode());
+  const [blurBalance, setBlurBalance] = useState<boolean>(() => getStoredBlurBalance());
+  const [rOnlyMode, setROnlyMode] = useState<boolean>(() => getStoredROnlyMode());
+  const [cooldownUntil, setCooldownUntil] = useState<number | null>(() => getStoredCooldownUntil());
 
   const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
   const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
@@ -91,6 +117,33 @@ export default function App() {
   function handleChangeFeeMode(next: FeeMode) {
     setFeeMode(next);
     setStoredFeeMode(next);
+  }
+
+  function handleToggleBlurBalance() {
+    setBlurBalance((prev) => {
+      const next = !prev;
+      setStoredBlurBalance(next);
+      return next;
+    });
+  }
+
+  function handleToggleROnly() {
+    setROnlyMode((prev) => {
+      const next = !prev;
+      setStoredROnlyMode(next);
+      return next;
+    });
+  }
+
+  function startCooldown() {
+    const until = Date.now() + 15 * 60 * 1000;
+    setCooldownUntil(until);
+    setStoredCooldownUntil(until);
+  }
+
+  function dismissCooldown() {
+    setCooldownUntil(null);
+    setStoredCooldownUntil(null);
   }
 
   useEffect(() => {
@@ -135,14 +188,98 @@ export default function App() {
     }
   }, [session]);
 
+  const fetchDailyLogs = useCallback(async () => {
+    if (!session) return;
+    try {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 90);
+      const cutoffKey = toLocalDayKey(cutoff);
+
+      const { data, error } = await supabase
+        .from('daily_logs')
+        .select('*')
+        .gte('day', cutoffKey)
+        .order('day', { ascending: false });
+
+      if (!error && data) {
+        setDailyLogs(data as DailyLog[]);
+      }
+    } catch {
+      // Ignore if daily_logs is empty or unavailable
+    }
+  }, [session]);
+
   useEffect(() => {
     if (session) {
       void fetchTrades();
+      void fetchDailyLogs();
     } else {
       setTrades([]);
+      setDailyLogs([]);
       setSelectedTrade(null);
     }
-  }, [session, fetchTrades]);
+  }, [session, fetchTrades, fetchDailyLogs]);
+
+  // Global Keyboard Shortcuts (ignored inside input, textarea, select)
+  useEffect(() => {
+    if (!session) return;
+
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isTyping =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        target?.isContentEditable;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((v) => !v);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        setCommandOpen(false);
+        setCheatSheetOpen(false);
+        return;
+      }
+
+      if (isTyping) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'n') {
+        e.preventDefault();
+        setUploadOpen(true);
+      } else if (key === 'p') {
+        e.preventDefault();
+        setCheatSheetOpen((v) => !v);
+      } else if (key === 'j' && filteredTradeIds.length > 0) {
+        e.preventDefault();
+        setHighlightedTradeId((prev) => {
+          if (!prev) return filteredTradeIds[0];
+          const idx = filteredTradeIds.indexOf(prev);
+          return filteredTradeIds[Math.min(filteredTradeIds.length - 1, idx + 1)] ?? filteredTradeIds[0];
+        });
+      } else if (key === 'k' && filteredTradeIds.length > 0) {
+        e.preventDefault();
+        setHighlightedTradeId((prev) => {
+          if (!prev) return filteredTradeIds[0];
+          const idx = filteredTradeIds.indexOf(prev);
+          return filteredTradeIds[Math.max(0, idx - 1)] ?? filteredTradeIds[0];
+        });
+      } else if (e.key === 'Enter' && highlightedTradeId) {
+        const match = trades.find((t) => t.id === highlightedTradeId);
+        if (match) {
+          e.preventDefault();
+          setSelectedTrade(match);
+        }
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [session, filteredTradeIds, highlightedTradeId, trades]);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -150,6 +287,21 @@ export default function App() {
 
   function handleTradeUpdated(updated: Trade) {
     setTrades((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    if (updated.status === 'loss') {
+      startCooldown();
+    }
+  }
+
+  function handleDailyLogSaved(saved: DailyLog) {
+    setDailyLogs((prev) => {
+      const idx = prev.findIndex((l) => l.day === saved.day);
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = saved;
+        return copy;
+      }
+      return [saved, ...prev];
+    });
   }
 
   function handleSelectNav(nav: NavSection) {
@@ -164,6 +316,21 @@ export default function App() {
   const displayName = useMemo(
     () => resolveUserName(session, customDisplayName),
     [session, customDisplayName]
+  );
+
+  const todayKey = toLocalDayKey(new Date());
+  const yesterdayDate = new Date();
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterdayKey = toLocalDayKey(yesterdayDate);
+
+  const todayLog = useMemo(
+    () => dailyLogs.find((l) => l.day === todayKey) ?? null,
+    [dailyLogs, todayKey]
+  );
+
+  const yesterdayNote = useMemo(
+    () => dailyLogs.find((l) => l.day === yesterdayKey)?.next_day_note ?? null,
+    [dailyLogs, yesterdayKey]
   );
 
   if (authLoading) {
@@ -182,7 +349,11 @@ export default function App() {
     <div className="min-h-screen bg-[#F0F3FA] dark:bg-[#131722] text-[#131722] dark:text-[#D1D4DC]">
       <TopToolbar
         theme={theme}
+        blurBalance={blurBalance}
+        rOnlyMode={rOnlyMode}
         onChangeTheme={handleChangeTheme}
+        onToggleBlurBalance={handleToggleBlurBalance}
+        onToggleROnly={handleToggleROnly}
         onOpenRiskCalc={() => setRiskCalcOpen(true)}
         onLogTrade={() => setUploadOpen(true)}
       />
@@ -196,8 +367,14 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      <div className="lg:pl-44 pb-16 lg:pb-0">
+      <div className="print-container lg:pl-44 pb-16 lg:pb-0">
         <main className="mx-auto max-w-[1440px] p-3 sm:p-4 space-y-3">
+          <CoolingOffBanner
+            cooldownUntil={cooldownUntil}
+            onReset={startCooldown}
+            onDismiss={dismissCooldown}
+          />
+
           {activeNav === 'news' ? (
             <section className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-8 sm:p-12 text-center">
               <div className="mx-auto h-10 w-10 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-center text-[#089981] dark:text-[#26A69A]">
@@ -222,18 +399,36 @@ export default function App() {
               <GreetingBar
                 displayName={displayName}
                 trades={trades}
+                dailyLogs={dailyLogs}
+                todayLog={todayLog}
+                yesterdayNote={yesterdayNote}
+                syncedRuleVersion={syncedRuleVersion}
                 onJumpToAnalytics={() => handleSelectNav('analytics')}
+                onOpenCheckIn={() => {
+                  setPreMarketMode('checkin');
+                  setPreMarketOpen(true);
+                }}
+                onOpenOffDay={() => {
+                  setPreMarketMode('offday');
+                  setPreMarketOpen(true);
+                }}
+                onOpenShutdown={() => setShutdownOpen(true)}
               />
 
               <SummaryCards
                 trades={trades}
                 feeMode={feeMode}
+                blurBalance={blurBalance}
+                rOnlyMode={rOnlyMode}
                 onChangeFeeMode={handleChangeFeeMode}
               />
 
               <AnalyticsSection
                 trades={trades}
+                dailyLogs={dailyLogs}
                 feeMode={feeMode}
+                blurBalance={blurBalance}
+                rOnlyMode={rOnlyMode}
                 onChangeFeeMode={handleChangeFeeMode}
                 resolvedTheme={resolvedTheme}
                 onSelectTrade={(trade) => setSelectedTrade(trade)}
@@ -242,6 +437,10 @@ export default function App() {
               <TradesTable
                 trades={trades}
                 feeMode={feeMode}
+                blurBalance={blurBalance}
+                rOnlyMode={rOnlyMode}
+                highlightedTradeId={highlightedTradeId}
+                onFilteredIdsChange={setFilteredTradeIds}
                 loading={tradesLoading}
                 error={tradesError}
                 onSelectTrade={(trade) => setSelectedTrade(trade)}
@@ -256,8 +455,11 @@ export default function App() {
       <UploadScreenshotModal
         isOpen={uploadOpen}
         accessToken={session.access_token}
+        todayBias={todayLog?.pre_market_bias}
+        recentTrades={trades}
         onClose={() => setUploadOpen(false)}
         onSuccess={() => void fetchTrades()}
+        onSavedLoss={startCooldown}
       />
 
       <TradeEditDrawer
@@ -272,6 +474,52 @@ export default function App() {
         trades={trades}
         feeMode={feeMode}
         onClose={() => setRiskCalcOpen(false)}
+      />
+
+      <PreMarketModal
+        isOpen={preMarketOpen}
+        initialMode={preMarketMode}
+        userId={session.user.id}
+        todayLog={todayLog}
+        onClose={() => setPreMarketOpen(false)}
+        onSaved={handleDailyLogSaved}
+        onDailyRuleSynced={() => setSyncedRuleVersion((v) => v + 1)}
+      />
+
+      <ShutdownModal
+        isOpen={shutdownOpen}
+        userId={session.user.id}
+        trades={trades}
+        feeMode={feeMode}
+        todayLog={todayLog}
+        onClose={() => setShutdownOpen(false)}
+        onSaved={handleDailyLogSaved}
+      />
+
+      <CommandBar
+        isOpen={commandOpen}
+        trades={trades}
+        onClose={() => setCommandOpen(false)}
+        onSelectTrade={(trade) => setSelectedTrade(trade)}
+        onSelectNav={handleSelectNav}
+        onChangeTheme={handleChangeTheme}
+        onOpenCheckIn={() => {
+          setPreMarketMode('checkin');
+          setPreMarketOpen(true);
+        }}
+        onOpenOffDay={() => {
+          setPreMarketMode('offday');
+          setPreMarketOpen(true);
+        }}
+        onOpenShutdown={() => setShutdownOpen(true)}
+        onLogTrade={() => setUploadOpen(true)}
+      />
+
+      <CheatSheetDrawer
+        isOpen={cheatSheetOpen}
+        trades={trades}
+        feeMode={feeMode}
+        onClose={() => setCheatSheetOpen(false)}
       />
 
       <SettingsModal
