@@ -27,10 +27,12 @@ import { AuthScreen } from './components/AuthScreen';
 import { SidebarNav, TopToolbar, type NavSection } from './components/Header';
 import { CoolingOffBanner } from './components/CoolingOffBanner';
 import { GreetingBar } from './components/GreetingBar';
+import { ActionHub } from './components/ActionHub';
 import { SummaryCards } from './components/SummaryCards';
-import { AnalyticsSection } from './components/AnalyticsSection';
+import { AnalyticsSection, type AnalyticsTab } from './components/AnalyticsSection';
 import { TradesTable } from './components/TradesTable';
 import { UploadScreenshotModal } from './components/UploadScreenshotModal';
+import { ManualTradeModal } from './components/ManualTradeModal';
 import { TradeEditDrawer } from './components/TradeEditDrawer';
 import { SettingsModal } from './components/SettingsModal';
 import { RiskCalculatorModal } from './components/RiskCalculatorModal';
@@ -70,6 +72,7 @@ export default function App() {
 
   const [activeNav, setActiveNav] = useState<NavSection>('journal');
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [riskCalcOpen, setRiskCalcOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [preMarketOpen, setPreMarketOpen] = useState(false);
@@ -90,6 +93,7 @@ export default function App() {
   const [rOnlyMode, setROnlyMode] = useState<boolean>(() => getStoredROnlyMode());
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(() => getStoredCooldownUntil());
   const [persona, setPersona] = useState<PersonaId>(() => getStoredPersona());
+  const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('overview');
   const [galleryTab, setGalleryTab] = useState<GalleryTab>('hall_of_fame');
 
   const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
@@ -386,6 +390,7 @@ export default function App() {
 
   function handleJumpToHallOfFame() {
     setActiveNav('analytics');
+    setAnalyticsTab('galleries');
     setGalleryTab('hall_of_fame');
     requestAnimationFrame(() => {
       document.getElementById('gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -427,6 +432,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#F0F3FA] dark:bg-[#131722] text-[#131722] dark:text-[#D1D4DC]">
       <TopToolbar
+        activeNav={activeNav}
         theme={theme}
         blurBalance={blurBalance}
         rOnlyMode={rOnlyMode}
@@ -434,7 +440,7 @@ export default function App() {
         onToggleBlurBalance={handleToggleBlurBalance}
         onToggleROnly={handleToggleROnly}
         onOpenRiskCalc={() => setRiskCalcOpen(true)}
-        onLogTrade={() => setUploadOpen(true)}
+        onSignOut={handleSignOut}
       />
 
       <SidebarNav
@@ -447,7 +453,7 @@ export default function App() {
       />
 
       <div className="print-container lg:pl-44 pb-16 lg:pb-0">
-        <main className="mx-auto max-w-[1440px] p-3 sm:p-4 space-y-3">
+        <main className="mx-auto max-w-[1440px] p-4 sm:p-6 space-y-6">
           <CoolingOffBanner
             cooldownUntil={cooldownUntil}
             onReset={startCooldown}
@@ -471,11 +477,16 @@ export default function App() {
                 feeMode={feeMode}
                 trades={trades}
                 dailyLogs={dailyLogs}
-                todayLog={todayLog}
                 yesterdayNote={yesterdayNote}
                 syncedRuleVersion={syncedRuleVersion}
                 onJumpToAnalytics={() => handleSelectNav('analytics')}
                 onJumpToHallOfFame={handleJumpToHallOfFame}
+              />
+
+              <ActionHub
+                todayLog={todayLog}
+                onOpenUpload={() => setUploadOpen(true)}
+                onOpenManual={() => setManualOpen(true)}
                 onOpenCheckIn={() => {
                   setPreMarketMode('checkin');
                   setPreMarketOpen(true);
@@ -502,6 +513,8 @@ export default function App() {
                 persona={persona}
                 blurBalance={blurBalance}
                 rOnlyMode={rOnlyMode}
+                activeTab={analyticsTab}
+                onChangeTab={setAnalyticsTab}
                 galleryTab={galleryTab}
                 onChangeGalleryTab={setGalleryTab}
                 onChangeFeeMode={handleChangeFeeMode}
@@ -535,6 +548,15 @@ export default function App() {
         todayBias={todayLog?.pre_market_bias}
         recentTrades={trades}
         onClose={() => setUploadOpen(false)}
+        onSuccess={() => void fetchTrades()}
+        onSavedLoss={startCooldown}
+      />
+
+      <ManualTradeModal
+        isOpen={manualOpen}
+        userId={session.user.id}
+        accessToken={session.access_token}
+        onClose={() => setManualOpen(false)}
         onSuccess={() => void fetchTrades()}
         onSavedLoss={startCooldown}
       />

@@ -313,10 +313,10 @@ export function TradesTable({
                     className={`group cursor-pointer transition-colors ${
                       isHighlighted
                         ? 'bg-[#E6F5F2]/70 dark:bg-[#26A69A]/15'
-                        : 'hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40'
+                        : 'even:bg-[#F8F9FD]/50 dark:even:bg-[#131722]/30 hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40'
                     }`}
                   >
-                    <td className="py-2.5 pl-4 pr-3 whitespace-nowrap">
+                    <td className="py-3.5 pl-4 pr-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <span className="font-semibold text-[#131722] dark:text-[#D1D4DC] group-hover:text-[#089981] dark:group-hover:text-[#26A69A] transition-colors">
                           {trade.ticker || 'UNKNOWN'}
@@ -366,39 +366,39 @@ export function TradesTable({
                       )}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right text-[#131722] dark:text-[#D1D4DC] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-right text-[#131722] dark:text-[#D1D4DC] tabular-nums whitespace-nowrap">
                       {formatPrice(trade.entry)}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-[#F23645] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-right text-[#F23645] tabular-nums whitespace-nowrap">
                       {formatPrice(trade.stop_loss)}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-[#089981] dark:text-[#26A69A] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-right text-[#089981] dark:text-[#26A69A] tabular-nums whitespace-nowrap">
                       {formatPrice(trade.take_profit)}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-medium text-[#131722] dark:text-[#D1D4DC] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-right font-medium text-[#131722] dark:text-[#D1D4DC] tabular-nums whitespace-nowrap">
                       {formatRatio(trade.risk_reward)}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-[#787B86] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-right text-[#787B86] tabular-nums whitespace-nowrap">
                       {formatPercent(trade.move_pct)}
                     </td>
 
-                    <td className="py-2.5 px-3 whitespace-nowrap">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium capitalize ${getStatusBadgeClasses(
+                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${getStatusBadgeClasses(
                           trade.status
                         )}`}
                       >
-                        {trade.status || 'unset'}
+                        {trade.status === 'breakeven' ? 'BE' : trade.status || 'unset'}
                       </span>
                     </td>
 
                     <td
-                      className={`py-2.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap ${pnlColor} ${blurClass}`}
+                      className={`py-3.5 px-3 text-right font-semibold tabular-nums whitespace-nowrap ${pnlColor} ${blurClass}`}
                     >
                       {rOnlyMode ? formatRMultiple(rVal) : formatCurrency(displayPnl)}
                     </td>
 
-                    <td className="py-2.5 px-3 max-w-[190px]">
+                    <td className="py-3.5 px-3 max-w-[190px]">
                       {trade.setup_tag || (trade.tags && trade.tags.length > 0) ? (
                         <div className="flex items-center gap-1 flex-wrap">
                           {trade.setup_tag && (
@@ -425,7 +425,7 @@ export function TradesTable({
                       )}
                     </td>
 
-                    <td className="py-2.5 pl-3 pr-4 text-right text-[#787B86] tabular-nums whitespace-nowrap">
+                    <td className="py-3.5 pl-3 pr-4 text-right text-[#787B86] tabular-nums whitespace-nowrap">
                       {trade.visible_date || formatDate(trade.created_at)}
                     </td>
                   </tr>

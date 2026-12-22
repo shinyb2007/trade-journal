@@ -15,10 +15,13 @@ import {
 } from 'recharts';
 import {
   AlertTriangle,
+  Award,
+  BarChart2,
   Calendar,
   Clock,
   Dices,
   FlipHorizontal2,
+  LayoutGrid,
   Printer,
   ShieldCheck,
   Sparkles,
@@ -38,6 +41,8 @@ import {
 } from '../lib/analytics';
 import { formatCurrency, formatDate, formatRatio } from '../lib/format';
 
+export type AnalyticsTab = 'overview' | 'playbook' | 'galleries' | 'fun';
+
 interface AnalyticsSectionProps {
   trades: Trade[];
   dailyLogs: DailyLog[];
@@ -45,6 +50,8 @@ interface AnalyticsSectionProps {
   persona: PersonaId;
   blurBalance: boolean;
   rOnlyMode: boolean;
+  activeTab: AnalyticsTab;
+  onChangeTab: (tab: AnalyticsTab) => void;
   galleryTab: GalleryTab;
   onChangeGalleryTab: (tab: GalleryTab) => void;
   onChangeFeeMode: (mode: FeeMode) => void;
@@ -114,6 +121,8 @@ export function AnalyticsSection({
   persona,
   blurBalance,
   rOnlyMode,
+  activeTab,
+  onChangeTab,
   galleryTab,
   onChangeGalleryTab,
   onChangeFeeMode,
@@ -660,86 +669,122 @@ export function AnalyticsSection({
 
   const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
 
+  const ANALYTICS_TABS: { id: AnalyticsTab; label: string; icon: typeof LayoutGrid }[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutGrid },
+    { id: 'playbook', label: 'Playbook & Timing', icon: BarChart2 },
+    { id: 'galleries', label: 'Galleries', icon: Award },
+    { id: 'fun', label: 'Fun & Sim', icon: Dices },
+  ];
+
   return (
-    <section id="analytics-section" className="space-y-3">
-      {/* Row 1: "What's My Edge?" Bio + Discipline Score (0–100%) + Rule Violation Leak */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        <div className="xl:col-span-8 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 sm:p-5 flex flex-col justify-between gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
-              <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                What&apos;s My Edge?
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <span className="text-xs text-[#787B86]">Discipline Score</span>
-              <span className="text-sm font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC]">
-                {disciplineScore !== null ? `${disciplineScore}%` : '—'}
-              </span>
-              <div className="w-24 h-2 rounded-full bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] overflow-hidden">
-                <div
-                  className={`h-full transition-all ${disciplineBarColor}`}
-                  style={{ width: `${disciplineScore ?? 0}%` }}
-                />
-              </div>
-              <span className="text-[11px] text-[#787B86] tabular-nums hidden sm:inline">
-                ({reviewedCount} trades)
-              </span>
+    <section id="analytics-section" className="space-y-4">
+      {/* Segmented Analytics Tabs */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] p-1">
+          {ANALYTICS_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
               <button
+                key={tab.id}
                 type="button"
-                onClick={() => window.print()}
-                title="Print PDF Report"
-                className="no-print inline-flex items-center gap-1 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-2 py-1 text-[11px] font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] transition-colors"
+                onClick={() => onChangeTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[#2962FF] text-white'
+                    : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]'
+                }`}
               >
-                <Printer className="h-3 w-3" />
-                <span className="hidden sm:inline">Print Report</span>
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tab.label}</span>
               </button>
-            </div>
-          </div>
-
-          <p className="text-xs text-[#787B86] leading-relaxed">{edgeBio}</p>
+            );
+          })}
         </div>
 
-        {/* Rule Violation / R-Leak Counter Card */}
-        <div className="xl:col-span-4 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 sm:p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
-              Rule Violation Leak
-            </span>
-            <ShieldCheck
-              className={`h-4 w-4 ${
-                ruleLeak < 0 ? 'text-[#F23645]' : 'text-[#089981] dark:text-[#26A69A]'
-              }`}
-            />
-          </div>
-
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span
-              className={`text-2xl font-semibold tabular-nums ${blurClass} ${
-                closedCount === 0
-                  ? 'text-[#131722] dark:text-[#D1D4DC]'
-                  : ruleLeak < 0
-                    ? 'text-[#F23645]'
-                    : 'text-[#089981] dark:text-[#26A69A]'
-              }`}
-            >
-              {closedCount > 0 ? formatCurrency(ruleLeak) : '—'}
-            </span>
-            <span className="text-xs text-[#787B86] tabular-nums">
-              {violationCount} rule-breaking {violationCount === 1 ? 'trade' : 'trades'}
-            </span>
-          </div>
-
-          <p className="mt-1.5 text-[11px] text-[#787B86]">
-            Actual PnL minus Disciplined PnL (<span className={blurClass}>{formatCurrency(disciplinedPnl)}</span>)
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          title="Print PDF Report"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-3 py-1.5 text-xs font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] transition-colors"
+        >
+          <Printer className="h-3.5 w-3.5" />
+          <span>Print Report</span>
+        </button>
       </div>
 
-      {/* Row 2: Equity Curve (Actual vs Disciplined) + Mistake Breakdown / Reflections */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+      {/* TAB 1: OVERVIEW */}
+      {activeTab === 'overview' && (
+        <div className="space-y-4">
+          {/* Row 1: "What's My Edge?" Bio + Discipline Score (0–100%) + Rule Violation Leak */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div className="xl:col-span-8 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 flex flex-col justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+                  <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                    What&apos;s My Edge?
+                  </h2>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs text-[#787B86]">Discipline Score</span>
+                  <span className="text-sm font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC]">
+                    {disciplineScore !== null ? `${disciplineScore}%` : '—'}
+                  </span>
+                  <div className="w-24 h-2 rounded-full bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${disciplineBarColor}`}
+                      style={{ width: `${disciplineScore ?? 0}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-[#787B86] tabular-nums hidden sm:inline">
+                    ({reviewedCount} trades)
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-xs text-[#787B86] leading-relaxed">{edgeBio}</p>
+            </div>
+
+            {/* Rule Violation / R-Leak Counter Card */}
+            <div className="xl:col-span-4 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
+                  Rule Violation Leak
+                </span>
+                <ShieldCheck
+                  className={`h-4 w-4 ${
+                    ruleLeak < 0 ? 'text-[#F23645]' : 'text-[#089981] dark:text-[#26A69A]'
+                  }`}
+                />
+              </div>
+
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span
+                  className={`text-2xl font-semibold tabular-nums ${blurClass} ${
+                    closedCount === 0
+                      ? 'text-[#131722] dark:text-[#D1D4DC]'
+                      : ruleLeak < 0
+                        ? 'text-[#F23645]'
+                        : 'text-[#089981] dark:text-[#26A69A]'
+                  }`}
+                >
+                  {closedCount > 0 ? formatCurrency(ruleLeak) : '—'}
+                </span>
+                <span className="text-xs text-[#787B86] tabular-nums">
+                  {violationCount} rule-breaking {violationCount === 1 ? 'trade' : 'trades'}
+                </span>
+              </div>
+
+              <p className="mt-1.5 text-[11px] text-[#787B86]">
+                Actual PnL minus Disciplined PnL (<span className={blurClass}>{formatCurrency(disciplinedPnl)}</span>)
+              </p>
+            </div>
+          </div>
+
+          {/* Row 2: Equity Curve (Actual vs Disciplined) + Mistake Breakdown / Reflections */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Equity Curve (7 cols) */}
         <div className="xl:col-span-7 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3.5 border-b border-[#E0E3EB] dark:border-[#2A2E39]">
@@ -1132,9 +1177,13 @@ export function AnalyticsSection({
           )}
         </div>
       </div>
+        </div>
+      )}
 
-      {/* Row 3: Playbook Leaderboard & Hold-Time + Time-of-Day Breakdown */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+      {/* TAB 2: PLAYBOOK & TIMING */}
+      {activeTab === 'playbook' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Playbook Leaderboard & Setup Health (6 cols) */}
         <div className="xl:col-span-6 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg overflow-hidden flex flex-col">
           <div className="px-4 py-3 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between">
@@ -1351,222 +1400,228 @@ export function AnalyticsSection({
         </div>
       </div>
 
-      {/* Row 4: Trader Skill Tree, The Mirror & Coin Flip Challenge */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-        {/* Trader Skill Tree (5 cols) */}
-        <div className="xl:col-span-5 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Swords className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+          {/* 12-Week Calendar Heatmap */}
+          <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
               <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                Trader Skill Tree
+                12-Week Calendar Heatmap
               </h2>
-            </div>
-            <span className="text-[11px] text-[#787B86]">0–100 RPG Profile</span>
-          </div>
-
-          <div className="space-y-2.5">
-            {skillTree.map((skill) => {
-              const barColor =
-                skill.score >= 75
-                  ? 'bg-[#089981] dark:bg-[#26A69A]'
-                  : skill.score >= 45
-                    ? 'bg-[#2962FF]'
-                    : 'bg-[#F23645]';
-              return (
-                <div key={skill.label} title={skill.hint} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
-                      {skill.label}
-                    </span>
-                    <span className="font-semibold tabular-nums text-[#787B86]">
-                      {skill.score}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded bg-[#F0F3FA] dark:bg-[#131722] overflow-hidden">
-                    <div
-                      className={`h-full transition-all ${barColor}`}
-                      style={{ width: `${skill.score}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* The Mirror (Inverse Habits) (4 cols) */}
-        <div className="xl:col-span-4 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FlipHorizontal2 className="h-4 w-4 text-[#2962FF]" />
-              <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                The Mirror
-              </h2>
-            </div>
-            <span className="text-[11px] text-[#787B86]">Inverse Habits</span>
-          </div>
-
-          {!mirrorStats ? (
-            <p className="text-xs text-[#787B86]">
-              Tag mistake patterns on trades to see what happens when you skip or invert your worst habit.
-            </p>
-          ) : (
-            <div className="space-y-2.5 text-xs">
-              <p className="text-[#787B86] leading-relaxed">
-                Worst habit: <strong className="text-[#F23645]">{mirrorStats.mistakeName}</strong>{' '}
-                ({mirrorStats.count}x,{' '}
-                <span className={`font-semibold tabular-nums ${blurClass}`}>
-                  {formatCurrency(mirrorStats.impact)}
+              <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-[#787B86]">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#089981] dark:bg-[#26A69A] inline-block" />
+                  Net Win
                 </span>
-                ).
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-2.5">
-                  <div className="text-[10px] uppercase tracking-wider text-[#787B86]">
-                    If Skipped
-                  </div>
-                  <div
-                    className={`mt-0.5 text-sm font-semibold tabular-nums ${blurClass} ${
-                      mirrorStats.skipPnl >= 0
-                        ? 'text-[#089981] dark:text-[#26A69A]'
-                        : 'text-[#F23645]'
-                    }`}
-                  >
-                    {formatCurrency(mirrorStats.skipPnl)}
-                  </div>
-                </div>
-                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-2.5">
-                  <div className="text-[10px] uppercase tracking-wider text-[#787B86]">
-                    If Reversed
-                  </div>
-                  <div
-                    className={`mt-0.5 text-sm font-semibold tabular-nums ${blurClass} ${
-                      mirrorStats.reversePnl >= 0
-                        ? 'text-[#089981] dark:text-[#26A69A]'
-                        : 'text-[#F23645]'
-                    }`}
-                  >
-                    {formatCurrency(mirrorStats.reversePnl)}
-                  </div>
-                </div>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#F23645] inline-block" />
+                  Net Loss
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#2962FF]/45 inline-block" />
+                  Off-Day
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] inline-block" />
+                  No Activity
+                </span>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Coin Flip Challenge (3 cols) */}
-        <div className="xl:col-span-3 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Dices className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
-              <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                Coin Flip Challenge
-              </h2>
+            <div className="flex items-center gap-1 overflow-x-auto py-1">
+              {calendarWeeks.map((week, wIdx) => (
+                <div key={wIdx} className="grid grid-rows-7 gap-1">
+                  {week.map((day) => {
+                    let cellClass =
+                      'bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39]';
+                    if (day.count > 0) {
+                      cellClass =
+                        day.pnl > 0
+                          ? 'bg-[#089981] dark:bg-[#26A69A]'
+                          : day.pnl < 0
+                            ? 'bg-[#F23645]'
+                            : 'bg-[#787B86]/60';
+                    } else if (day.offDayReason) {
+                      cellClass = 'bg-[#2962FF]/45';
+                    }
+
+                    const tooltipText =
+                      day.count > 0
+                        ? `${day.label}: ${day.count} ${day.count === 1 ? 'trade' : 'trades'} (${formatCurrency(day.pnl)})`
+                        : day.offDayReason
+                          ? `${day.label}: Off-Day (${day.offDayReason})`
+                          : `${day.label}: No activity`;
+
+                    return (
+                      <span
+                        key={day.key}
+                        title={tooltipText}
+                        className={`h-3 w-3 rounded-[2px] ${cellClass}`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </div>
+        </div>
+      )}
 
-          {!coinFlipStats ? (
-            <p className="text-xs text-[#787B86]">
-              Close at least 3 trades with PnL to benchmark against 1,000 random 50/50 coin-flip traders.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              <div className="text-2xl font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC]">
-                {coinFlipStats.percentile}th{' '}
-                <span className="text-xs font-normal text-[#787B86]">percentile</span>
+      {/* TAB 3: GALLERIES */}
+      {activeTab === 'galleries' && (
+        <GallerySection
+          trades={trades}
+          feeMode={feeMode}
+          blurBalance={blurBalance}
+          rOnlyMode={rOnlyMode}
+          activeTab={galleryTab}
+          onChangeTab={onChangeGalleryTab}
+          onSelectTrade={onSelectTrade}
+        />
+      )}
+
+      {/* TAB 4: FUN & SIM */}
+      {activeTab === 'fun' && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          {/* Trader Skill Tree (5 cols) */}
+          <div className="xl:col-span-5 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Swords className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+                <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                  Trader Skill Tree
+                </h2>
               </div>
-              <p className="text-xs text-[#787B86] leading-relaxed">
-                Better than{' '}
-                <strong
-                  className={
-                    coinFlipStats.percentile >= 50
-                      ? 'text-[#089981] dark:text-[#26A69A]'
-                      : 'text-[#F23645]'
-                  }
-                >
-                  {coinFlipStats.percentile}%
-                </strong>{' '}
-                of 1,000 random coin flips over {coinFlipStats.tradeCount} trades.
-              </p>
+              <span className="text-[11px] text-[#787B86]">0–100 RPG Profile</span>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Row 5: Hall of Fame / Chart Graveyard Gallery */}
-      <GallerySection
-        trades={trades}
-        feeMode={feeMode}
-        blurBalance={blurBalance}
-        rOnlyMode={rOnlyMode}
-        activeTab={galleryTab}
-        onChangeTab={onChangeGalleryTab}
-        onSelectTrade={onSelectTrade}
-      />
-
-      {/* Row 6: GitHub-Style 12-Week Calendar Heatmap */}
-      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-            12-Week Calendar Heatmap
-          </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-[#787B86]">
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#089981] dark:bg-[#26A69A] inline-block" />
-              Net Win
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#F23645] inline-block" />
-              Net Loss
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#2962FF]/45 inline-block" />
-              Off-Day
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] inline-block" />
-              No Activity
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1 overflow-x-auto py-1">
-          {calendarWeeks.map((week, wIdx) => (
-            <div key={wIdx} className="grid grid-rows-7 gap-1">
-              {week.map((day) => {
-                let cellClass =
-                  'bg-[#F0F3FA] dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39]';
-                if (day.count > 0) {
-                  cellClass =
-                    day.pnl > 0
-                      ? 'bg-[#089981] dark:bg-[#26A69A]'
-                      : day.pnl < 0
-                        ? 'bg-[#F23645]'
-                        : 'bg-[#787B86]/60';
-                } else if (day.offDayReason) {
-                  cellClass = 'bg-[#2962FF]/45';
-                }
-
-                const tooltipText =
-                  day.count > 0
-                    ? `${day.label}: ${day.count} ${day.count === 1 ? 'trade' : 'trades'} (${formatCurrency(day.pnl)})`
-                    : day.offDayReason
-                      ? `${day.label}: Off-Day (${day.offDayReason})`
-                      : `${day.label}: No activity`;
-
+            <div className="space-y-2.5">
+              {skillTree.map((skill) => {
+                const barColor =
+                  skill.score >= 75
+                    ? 'bg-[#089981] dark:bg-[#26A69A]'
+                    : skill.score >= 45
+                      ? 'bg-[#2962FF]'
+                      : 'bg-[#F23645]';
                 return (
-                  <span
-                    key={day.key}
-                    title={tooltipText}
-                    className={`h-3 w-3 rounded-[2px] ${cellClass}`}
-                  />
+                  <div key={skill.label} title={skill.hint} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+                        {skill.label}
+                      </span>
+                      <span className="font-semibold tabular-nums text-[#787B86]">
+                        {skill.score}
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded bg-[#F0F3FA] dark:bg-[#131722] overflow-hidden">
+                      <div
+                        className={`h-full transition-all ${barColor}`}
+                        style={{ width: `${skill.score}%` }}
+                      />
+                    </div>
+                  </div>
                 );
               })}
             </div>
-          ))}
+          </div>
+
+          {/* The Mirror (Inverse Habits) (4 cols) */}
+          <div className="xl:col-span-4 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FlipHorizontal2 className="h-4 w-4 text-[#2962FF]" />
+                <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                  The Mirror
+                </h2>
+              </div>
+              <span className="text-[11px] text-[#787B86]">Inverse Habits</span>
+            </div>
+
+            {!mirrorStats ? (
+              <p className="text-xs text-[#787B86]">
+                Tag mistake patterns on trades to see what happens when you skip or invert your worst habit.
+              </p>
+            ) : (
+              <div className="space-y-2.5 text-xs">
+                <p className="text-[#787B86] leading-relaxed">
+                  Worst habit: <strong className="text-[#F23645]">{mirrorStats.mistakeName}</strong>{' '}
+                  ({mirrorStats.count}x,{' '}
+                  <span className={`font-semibold tabular-nums ${blurClass}`}>
+                    {formatCurrency(mirrorStats.impact)}
+                  </span>
+                  ).
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-2.5">
+                    <div className="text-[10px] uppercase tracking-wider text-[#787B86]">
+                      If Skipped
+                    </div>
+                    <div
+                      className={`mt-0.5 text-sm font-semibold tabular-nums ${blurClass} ${
+                        mirrorStats.skipPnl >= 0
+                          ? 'text-[#089981] dark:text-[#26A69A]'
+                          : 'text-[#F23645]'
+                      }`}
+                    >
+                      {formatCurrency(mirrorStats.skipPnl)}
+                    </div>
+                  </div>
+                  <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-2.5">
+                    <div className="text-[10px] uppercase tracking-wider text-[#787B86]">
+                      If Reversed
+                    </div>
+                    <div
+                      className={`mt-0.5 text-sm font-semibold tabular-nums ${blurClass} ${
+                        mirrorStats.reversePnl >= 0
+                          ? 'text-[#089981] dark:text-[#26A69A]'
+                          : 'text-[#F23645]'
+                      }`}
+                    >
+                      {formatCurrency(mirrorStats.reversePnl)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Coin Flip Challenge (3 cols) */}
+          <div className="xl:col-span-3 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 flex flex-col justify-between space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Dices className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
+                <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                  Coin Flip Challenge
+                </h2>
+              </div>
+            </div>
+
+            {!coinFlipStats ? (
+              <p className="text-xs text-[#787B86]">
+                Close at least 3 trades with PnL to benchmark against 1,000 random 50/50 coin-flip traders.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <div className="text-2xl font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC]">
+                  {coinFlipStats.percentile}th{' '}
+                  <span className="text-xs font-normal text-[#787B86]">percentile</span>
+                </div>
+                <p className="text-xs text-[#787B86] leading-relaxed">
+                  Better than{' '}
+                  <strong
+                    className={
+                      coinFlipStats.percentile >= 50
+                        ? 'text-[#089981] dark:text-[#26A69A]'
+                        : 'text-[#F23645]'
+                    }
+                  >
+                    {coinFlipStats.percentile}%
+                  </strong>{' '}
+                  of 1,000 random coin flips over {coinFlipStats.tradeCount} trades.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

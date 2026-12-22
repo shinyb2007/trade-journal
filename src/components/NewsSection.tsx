@@ -347,13 +347,22 @@ export function NewsSection({
           <div className="divide-y divide-[#E0E3EB] dark:divide-[#2A2E39]">
             {filteredItems.map((item) => {
               const badge = getSentimentBadge(item);
+              const leftBorder =
+                item.mood === 'bullish'
+                  ? 'border-l-4 border-l-[#089981] dark:border-l-[#26A69A]'
+                  : item.mood === 'bearish'
+                    ? 'border-l-4 border-l-[#F23645]'
+                    : item.impact === 'high'
+                      ? 'border-l-4 border-l-[#F59E0B]'
+                      : 'border-l-4 border-l-transparent';
+
               return (
                 <a
                   key={item.id}
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block px-4 py-3 hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40 transition-colors space-y-1"
+                  className={`block px-4 py-3.5 hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39]/40 transition-colors space-y-1 ${leftBorder}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-[11px] text-[#787B86]">

@@ -1,6 +1,11 @@
 import type { Trade } from '../types/trade';
 import type { FeeMode } from '../lib/storage';
-import { formatRMultiple, getEffectivePnl, getTradeRValue } from '../lib/analytics';
+import {
+  formatRMultiple,
+  getCurrentDrawdownPct,
+  getEffectivePnl,
+  getTradeRValue,
+} from '../lib/analytics';
 import { formatCurrency } from '../lib/format';
 
 interface SummaryCardsProps {
@@ -43,6 +48,8 @@ export function SummaryCards({
   const hasR = rValues.length > 0;
   const totalR = hasR ? rValues.reduce((acc, v) => acc + v, 0) : null;
 
+  const drawdownPct = getCurrentDrawdownPct(trades, feeMode);
+
   const displayMetric = rOnlyMode ? totalR : totalPnl;
   const pnlColorClass =
     displayMetric === null || displayMetric === 0
@@ -54,22 +61,9 @@ export function SummaryCards({
   const blurClass = !rOnlyMode && blurBalance ? 'blur-sm hover:blur-none transition-all' : '';
 
   return (
-    <section className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E0E3EB] dark:divide-[#2A2E39]">
-      <div className="px-5 py-4">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
-          Win Rate
-        </div>
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
-            {winRate !== null ? `${winRate.toFixed(1)}%` : '—'}
-          </span>
-          <span className="text-xs text-[#787B86] tabular-nums">
-            {decided > 0 ? `${wins}W / ${losses}L` : 'No closed'}
-          </span>
-        </div>
-      </div>
-
-      <div className="px-5 py-4">
+    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Card 1: Net/Gross PnL (Teal/Green top bar) */}
+      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] border-t-2 border-t-[#089981] dark:border-t-[#26A69A] rounded-lg p-5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
             {rOnlyMode ? 'Net R-Multiple' : feeMode === 'net' ? 'Net PnL' : 'Gross PnL'}
@@ -101,10 +95,8 @@ export function SummaryCards({
             </div>
           )}
         </div>
-        <div className="mt-1 flex items-baseline gap-2">
-          <span
-            className={`text-2xl font-semibold tracking-tight tabular-nums ${pnlColorClass} ${blurClass}`}
-          >
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className={`text-2xl font-semibold tracking-tight tabular-nums ${pnlColorClass} ${blurClass}`}>
             {rOnlyMode
               ? hasR
                 ? formatRMultiple(totalR)
@@ -125,11 +117,27 @@ export function SummaryCards({
         </div>
       </div>
 
-      <div className="px-5 py-4">
+      {/* Card 2: Win Rate (Teal/Green top bar) */}
+      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] border-t-2 border-t-[#089981] dark:border-t-[#26A69A] rounded-lg p-5">
+        <div className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
+          Win Rate
+        </div>
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
+            {winRate !== null ? `${winRate.toFixed(1)}%` : '—'}
+          </span>
+          <span className="text-xs text-[#787B86] tabular-nums">
+            {decided > 0 ? `${wins}W / ${losses}L` : 'No closed'}
+          </span>
+        </div>
+      </div>
+
+      {/* Card 3: Avg R:R (Blue top bar) */}
+      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] border-t-2 border-t-[#2962FF] rounded-lg p-5">
         <div className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
           Avg R:R
         </div>
-        <div className="mt-1 flex items-baseline gap-2">
+        <div className="mt-2 flex items-baseline gap-2">
           <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
             {avgRR !== null ? `${avgRR.toFixed(2)}R` : '—'}
           </span>
@@ -139,15 +147,18 @@ export function SummaryCards({
         </div>
       </div>
 
-      <div className="px-5 py-4">
+      {/* Card 4: Total Trades / Drawdown (Coral top bar) */}
+      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] border-t-2 border-t-[#F23645] rounded-lg p-5">
         <div className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
           Total Trades
         </div>
-        <div className="mt-1 flex items-baseline gap-2">
+        <div className="mt-2 flex items-baseline gap-2">
           <span className="text-2xl font-semibold tracking-tight text-[#131722] dark:text-[#D1D4DC] tabular-nums">
             {totalTrades}
           </span>
-          <span className="text-xs text-[#787B86]">Logged setups</span>
+          <span className="text-xs text-[#787B86] tabular-nums">
+            {drawdownPct > 0 ? `DD ${drawdownPct}%` : 'Logged setups'}
+          </span>
         </div>
       </div>
     </section>
