@@ -82,41 +82,49 @@ export function TopToolbar({
   });
 
   return (
-    <header className="no-print sticky top-0 z-30 h-[52px] bg-[#101217] border-b border-[#252932] px-4 sm:px-5 flex items-center justify-between gap-3">
+    <header className="no-print sticky top-0 z-30 w-full h-[52px] bg-[#FFFFFF] dark:bg-[#101217] border-b border-[#E5E7EB] dark:border-[#252932] px-5 sm:px-6 flex items-center justify-between gap-4 transition-colors">
       {/* LEFT — Brand and Context */}
       <div className="flex items-center gap-3 min-w-0">
-        <BrandLogo wordmarkClassName="text-[14px] font-semibold tracking-[-0.01em] text-[#E8EAF0]" />
+        <BrandLogo
+          wordmarkClassName="text-[14px] font-semibold tracking-[-0.01em] text-[#20232A] dark:text-[#E8EAF0]"
+          iconBoxClassName="border-[#E5E7EB] dark:border-[#252932] bg-[#F3F4F6] dark:bg-[#14171D] text-[#20232A] dark:text-[#F1F2F4]"
+        />
 
-        <div className="h-4 w-px bg-[#252932] shrink-0" />
+        <div className="h-4 w-px bg-[#E5E7EB] dark:bg-[#252932] shrink-0 hidden sm:block" />
 
-        <span className="text-[13px] font-normal text-[#858B96] truncate">
+        <span className="hidden sm:inline text-[13px] font-normal text-[#747B87] dark:text-[#858B96] truncate">
           {NAV_LABELS[activeNav]}
         </span>
 
-        <div className="hidden sm:flex items-center gap-1.5 ml-1 shrink-0">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#18B889]" />
-          <span className="text-[11px] font-[450] text-[#858B96]">Synced</span>
+        <div className="hidden md:flex items-center gap-1.5 ml-1 shrink-0">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#16A37A] dark:bg-[#18B889]" />
+          <span className="text-[11px] font-[450] text-[#747B87] dark:text-[#858B96]">Synced</span>
         </div>
       </div>
 
-      {/* CENTER — Session Information */}
-      <div className="hidden lg:flex items-center gap-2 text-[12px] font-[450] text-[#858B96] tabular-nums shrink-0">
-        <span>{dateString}</span>
-        <span className="text-[#555D69]" aria-hidden="true">
+      {/* CENTER / RIGHT — Session Information */}
+      <div className="hidden lg:flex items-center gap-2 text-[12px] font-[450] tabular-nums shrink-0">
+        <span className="text-[#747B87] dark:text-[#858B96]">{dateString}</span>
+        <span className="text-[#E5E7EB] dark:text-[#252932]" aria-hidden="true">
           ·
         </span>
-        <span className="text-[#E8EAF0]">{timeString}</span>
+        <span className="font-medium text-[#20232A] dark:text-[#E8EAF0] w-[58px] text-center">
+          {timeString}
+        </span>
       </div>
 
-      {/* RIGHT — Application Controls */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      {/* FAR RIGHT — Application Controls */}
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onOpenRiskCalc}
           title="Risk Calculator"
-          className="hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#252932] bg-transparent hover:bg-[#161920] px-2.5 text-[12px] font-medium text-[#E8EAF0] transition-colors focus:outline-none focus:border-[#A5B4FC]/60"
+          className="group hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] active:bg-[#EEF0F4] dark:active:bg-[#222834] transition-colors focus:outline-none"
         >
-          <Calculator className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+          <Calculator
+            className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89] group-hover:text-[#20232A] dark:group-hover:text-[#E8EAF0] transition-colors"
+            strokeWidth={1.5}
+          />
           <span>Risk Calc</span>
         </button>
 
@@ -124,16 +132,22 @@ export function TopToolbar({
           type="button"
           onClick={onToggleBlurBalance}
           title={blurBalance ? 'Show dollar amounts' : 'Hide dollar amounts'}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium transition-colors focus:outline-none focus:border-[#A5B4FC]/60 ${
+          className={`group inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium transition-colors focus:outline-none ${
             blurBalance
-              ? 'border-[#A5B4FC]/40 bg-[#191D25] text-[#A5B4FC]'
-              : 'border-[#252932] bg-transparent hover:bg-[#161920] text-[#858B96] hover:text-[#E8EAF0]'
+              ? 'bg-[#EEF0F4] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
+              : 'text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26]'
           }`}
         >
           {blurBalance ? (
-            <EyeOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <EyeOff
+              className="h-[15px] w-[15px] shrink-0 text-[#20232A] dark:text-[#E8EAF0]"
+              strokeWidth={1.5}
+            />
           ) : (
-            <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+            <Eye
+              className="h-[15px] w-[15px] shrink-0 text-[#747B87] dark:text-[#737B89] group-hover:text-[#20232A] dark:group-hover:text-[#E8EAF0] transition-colors"
+              strokeWidth={1.5}
+            />
           )}
           <span className="hidden sm:inline">{blurBalance ? 'Show $' : 'Hide $'}</span>
         </button>
@@ -142,20 +156,28 @@ export function TopToolbar({
           type="button"
           onClick={onToggleROnly}
           title="Toggle R-Multiple only mode"
-          className={`hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium tabular-nums transition-colors focus:outline-none focus:border-[#A5B4FC]/60 ${
+          className={`group hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium tabular-nums transition-colors focus:outline-none ${
             rOnlyMode
-              ? 'border-[#A5B4FC]/40 bg-[#191D25] text-[#A5B4FC]'
-              : 'border-[#252932] bg-transparent hover:bg-[#161920] text-[#858B96] hover:text-[#E8EAF0]'
+              ? 'bg-[#EEF0F4] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
+              : 'text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26]'
           }`}
         >
-          <Activity className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          <Activity
+            className={`h-[15px] w-[15px] shrink-0 transition-colors ${
+              rOnlyMode
+                ? 'text-[#20232A] dark:text-[#E8EAF0]'
+                : 'text-[#747B87] dark:text-[#737B89] group-hover:text-[#20232A] dark:group-hover:text-[#E8EAF0]'
+            }`}
+            strokeWidth={1.5}
+          />
           <span>R-Mode</span>
         </button>
 
+        {/* Grouped Theme & Display Controls */}
         <div
           role="group"
           aria-label="Theme preference"
-          className="hidden sm:inline-flex h-8 items-center rounded-[6px] border border-[#252932] bg-[#14171D] p-0.5"
+          className="hidden sm:inline-flex h-8 items-center rounded-[6px] border border-[#E5E7EB] dark:border-[#252932] bg-[#F3F4F6]/60 dark:bg-[#14171D] p-0.5 ml-0.5"
         >
           <button
             type="button"
@@ -164,11 +186,11 @@ export function TopToolbar({
             aria-label="Light theme"
             className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
               theme === 'light'
-                ? 'bg-[#252932] text-[#E8EAF0]'
-                : 'text-[#737B89] hover:text-[#E8EAF0]'
+                ? 'bg-[#FFFFFF] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
+                : 'text-[#747B87] dark:text-[#737B89] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
             }`}
           >
-            <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Sun className="h-[15px] w-[15px]" strokeWidth={1.5} />
           </button>
           <button
             type="button"
@@ -177,11 +199,11 @@ export function TopToolbar({
             aria-label="Dark theme"
             className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
               theme === 'dark'
-                ? 'bg-[#252932] text-[#E8EAF0]'
-                : 'text-[#737B89] hover:text-[#E8EAF0]'
+                ? 'bg-[#FFFFFF] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
+                : 'text-[#747B87] dark:text-[#737B89] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
             }`}
           >
-            <Moon className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Moon className="h-[15px] w-[15px]" strokeWidth={1.5} />
           </button>
           <button
             type="button"
@@ -190,22 +212,27 @@ export function TopToolbar({
             aria-label="System theme"
             className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
               theme === 'system'
-                ? 'bg-[#252932] text-[#E8EAF0]'
-                : 'text-[#737B89] hover:text-[#E8EAF0]'
+                ? 'bg-[#FFFFFF] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
+                : 'text-[#747B87] dark:text-[#737B89] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
             }`}
           >
-            <Monitor className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <Monitor className="h-[15px] w-[15px]" strokeWidth={1.5} />
           </button>
         </div>
+
+        <div className="hidden sm:block h-4 w-px bg-[#E5E7EB] dark:bg-[#252932] mx-1 shrink-0" />
 
         <button
           type="button"
           onClick={onSignOut}
           title="Sign Out"
-          className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#252932] bg-transparent hover:bg-[#161920] px-2.5 text-[12px] font-medium text-[#858B96] hover:text-[#E8EAF0] transition-colors focus:outline-none focus:border-[#A5B4FC]/60"
+          className="group hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2 text-[12.5px] font-medium text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] transition-colors focus:outline-none"
         >
-          <LogOut className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
-          <span className="hidden lg:inline">Sign Out</span>
+          <LogOut
+            className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89] group-hover:text-[#20232A] dark:group-hover:text-[#E8EAF0] transition-colors"
+            strokeWidth={1.5}
+          />
+          <span className="hidden xl:inline">Sign Out</span>
         </button>
 
         {/* Mobile / Tablet Overflow Menu */}
@@ -215,22 +242,29 @@ export function TopToolbar({
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="More controls"
             aria-expanded={menuOpen}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#252932] bg-transparent hover:bg-[#161920] text-[#858B96] hover:text-[#E8EAF0] transition-colors focus:outline-none focus:border-[#A5B4FC]/60"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] transition-colors focus:outline-none"
           >
             <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-2 w-52 rounded-[8px] border border-[#252932] bg-[#101217] py-1.5 z-50">
+            <div className="absolute right-0 mt-2 w-56 rounded-[8px] border border-[#E5E7EB] dark:border-[#252932] bg-[#FFFFFF] dark:bg-[#101217] py-1.5 z-50">
+              <div className="sm:hidden px-3 py-1.5 border-b border-[#E5E7EB] dark:border-[#252932] mb-1 flex items-center justify-between text-[11.5px] text-[#747B87] dark:text-[#858B96]">
+                <span>{NAV_LABELS[activeNav]}</span>
+                <span className="tabular-nums text-[#20232A] dark:text-[#E8EAF0]">
+                  {dateString} · {timeString}
+                </span>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
                   onOpenRiskCalc();
                   setMenuOpen(false);
                 }}
-                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#E8EAF0] hover:bg-[#161920] flex items-center gap-2.5"
+                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#20232A] dark:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] flex items-center gap-2.5"
               >
-                <Calculator className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+                <Calculator className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89]" strokeWidth={1.5} />
                 <span>Risk Calculator</span>
               </button>
 
@@ -240,17 +274,21 @@ export function TopToolbar({
                   onToggleROnly();
                   setMenuOpen(false);
                 }}
-                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#E8EAF0] hover:bg-[#161920] flex items-center justify-between"
+                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#20232A] dark:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] flex items-center justify-between"
               >
                 <span className="flex items-center gap-2.5">
-                  <Activity className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+                  <Activity className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89]" strokeWidth={1.5} />
                   <span>R-Mode</span>
                 </span>
-                {rOnlyMode && <span className="text-[11px] text-[#A5B4FC]">On</span>}
+                {rOnlyMode && (
+                  <span className="text-[11px] text-[#20232A] dark:text-[#A5B4FC]">On</span>
+                )}
               </button>
 
-              <div className="sm:hidden border-t border-[#252932] my-1.5 pt-1.5 px-3">
-                <div className="text-[11px] font-medium text-[#858B96] mb-1.5">Theme</div>
+              <div className="sm:hidden border-t border-[#E5E7EB] dark:border-[#252932] my-1.5 pt-1.5 px-3">
+                <div className="text-[11px] font-medium text-[#747B87] dark:text-[#858B96] mb-1.5">
+                  Theme
+                </div>
                 <div className="grid grid-cols-3 gap-1">
                   {(['light', 'dark', 'system'] as ThemePreference[]).map((t) => (
                     <button
@@ -262,8 +300,8 @@ export function TopToolbar({
                       }}
                       className={`py-1 rounded text-[11.5px] font-medium capitalize border transition-colors ${
                         theme === t
-                          ? 'border-[#A5B4FC]/40 bg-[#191D25] text-[#A5B4FC]'
-                          : 'border-[#252932] text-[#858B96] hover:text-[#E8EAF0]'
+                          ? 'border-[#E5E7EB] dark:border-[#252932] bg-[#EEF0F4] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
+                          : 'border-transparent text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
                       }`}
                     >
                       {t}
@@ -272,16 +310,16 @@ export function TopToolbar({
                 </div>
               </div>
 
-              <div className="sm:hidden border-t border-[#252932] mt-1.5 pt-1.5">
+              <div className="sm:hidden border-t border-[#E5E7EB] dark:border-[#252932] mt-1.5 pt-1.5">
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     onSignOut();
                   }}
-                  className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#858B96] hover:text-[#E8EAF0] hover:bg-[#161920] flex items-center gap-2.5"
+                  className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] flex items-center gap-2.5"
                 >
-                  <LogOut className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+                  <LogOut className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89]" strokeWidth={1.5} />
                   <span>Sign Out</span>
                 </button>
               </div>
