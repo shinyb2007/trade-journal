@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   BarChart3,
   BookMarked,
   BookOpen,
@@ -9,12 +10,14 @@ import {
   LogOut,
   Monitor,
   Moon,
+  MoreHorizontal,
   Newspaper,
   Search,
   Settings,
   Sun,
 } from 'lucide-react';
 import type { ThemePreference } from '../lib/storage';
+import { BrandLogo } from './BrandLogo';
 
 export type NavSection = 'journal' | 'analytics' | 'news';
 
@@ -48,11 +51,24 @@ export function TopToolbar({
   onSignOut,
 }: TopToolbarProps) {
   const [now, setNow] = useState(() => new Date());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [menuOpen]);
 
   const timeString = now.toLocaleTimeString('en-US', {
     hour12: false,
@@ -66,121 +82,119 @@ export function TopToolbar({
   });
 
   return (
-    <header className="no-print sticky top-0 z-30 h-12 bg-white dark:bg-[#161B22] border-b border-[#E0E3EB] dark:border-[#2A2E39] px-4 flex items-center justify-between gap-3">
-      {/* Left: Quiet Breadcrumb / Page Title */}
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div className="h-7 w-7 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#0F131A] flex items-center justify-center shrink-0">
-          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-            <line x1="6" y1="4" x2="6" y2="20" stroke="#F23645" strokeWidth="1.75" />
-            <rect x="4" y="8" width="4" height="8" rx="0.75" fill="#F23645" />
-            <line x1="12" y1="3" x2="12" y2="19" stroke="#089981" strokeWidth="1.75" />
-            <rect x="10" y="6" width="4" height="9" rx="0.75" fill="#089981" />
-            <line x1="18" y1="5" x2="18" y2="21" stroke="#2962FF" strokeWidth="1.75" />
-            <rect x="16" y="9" width="4" height="7" rx="0.75" fill="#2962FF" />
-          </svg>
-        </div>
+    <header className="no-print sticky top-0 z-30 h-[52px] bg-[#101217] border-b border-[#252932] px-4 sm:px-5 flex items-center justify-between gap-3">
+      {/* LEFT — Brand and Context */}
+      <div className="flex items-center gap-3 min-w-0">
+        <BrandLogo wordmarkClassName="text-[14px] font-semibold tracking-[-0.01em] text-[#E8EAF0]" />
 
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm truncate">
-          <span className="font-semibold text-[#131722] dark:text-[#D1D4DC]">Trade Journal</span>
-          <span className="text-[#6A6D78] dark:text-[#868993]">/</span>
-          <span className="font-medium text-[#6A6D78] dark:text-[#868993]">
-            {NAV_LABELS[activeNav]}
-          </span>
-        </div>
+        <div className="h-4 w-px bg-[#252932] shrink-0" />
 
-        <div className="hidden md:flex items-center gap-1.5 ml-2 text-[11px] text-[#6A6D78] dark:text-[#868993]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#089981]" />
-          <span>Synced</span>
+        <span className="text-[13px] font-normal text-[#858B96] truncate">
+          {NAV_LABELS[activeNav]}
+        </span>
+
+        <div className="hidden sm:flex items-center gap-1.5 ml-1 shrink-0">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#18B889]" />
+          <span className="text-[11px] font-[450] text-[#858B96]">Synced</span>
         </div>
       </div>
 
-      {/* Right: Live Clock + Properly Labeled Utility Controls */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <div className="hidden xl:flex items-center gap-1.5 text-xs text-[#6A6D78] dark:text-[#868993] tabular-nums">
-          <span>{dateString}</span>
-          <span>·</span>
-          <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">{timeString}</span>
-        </div>
+      {/* CENTER — Session Information */}
+      <div className="hidden lg:flex items-center gap-2 text-[12px] font-[450] text-[#858B96] tabular-nums shrink-0">
+        <span>{dateString}</span>
+        <span className="text-[#555D69]" aria-hidden="true">
+          ·
+        </span>
+        <span className="text-[#E8EAF0]">{timeString}</span>
+      </div>
 
-        <div className="h-4 w-px bg-[#E0E3EB] dark:bg-[#2A2E39] hidden xl:block" />
-
+      {/* RIGHT — Application Controls */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
           onClick={onOpenRiskCalc}
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#0F131A] hover:bg-[#F8F9FD] dark:hover:bg-[#1E222D] px-2.5 py-1 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
+          title="Risk Calculator"
+          className="hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#252932] bg-transparent hover:bg-[#161920] px-2.5 text-[12px] font-medium text-[#E8EAF0] transition-colors focus:outline-none focus:border-[#A5B4FC]/60"
         >
-          <Calculator className="h-3.5 w-3.5 text-[#6A6D78] dark:text-[#868993]" />
+          <Calculator className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
           <span>Risk Calc</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleBlurBalance}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+          title={blurBalance ? 'Show dollar amounts' : 'Hide dollar amounts'}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium transition-colors focus:outline-none focus:border-[#A5B4FC]/60 ${
             blurBalance
-              ? 'border-[#089981] bg-[#089981]/10 text-[#089981]'
-              : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#0F131A] text-[#6A6D78] dark:text-[#868993] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+              ? 'border-[#A5B4FC]/40 bg-[#191D25] text-[#A5B4FC]'
+              : 'border-[#252932] bg-transparent hover:bg-[#161920] text-[#858B96] hover:text-[#E8EAF0]'
           }`}
         >
-          {blurBalance ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {blurBalance ? (
+            <EyeOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          ) : (
+            <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          )}
           <span className="hidden sm:inline">{blurBalance ? 'Show $' : 'Hide $'}</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleROnly}
-          className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
+          title="Toggle R-Multiple only mode"
+          className={`hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] font-medium tabular-nums transition-colors focus:outline-none focus:border-[#A5B4FC]/60 ${
             rOnlyMode
-              ? 'border-[#089981] bg-[#089981]/10 text-[#089981]'
-              : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#0F131A] text-[#6A6D78] dark:text-[#868993] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+              ? 'border-[#A5B4FC]/40 bg-[#191D25] text-[#A5B4FC]'
+              : 'border-[#252932] bg-transparent hover:bg-[#161920] text-[#858B96] hover:text-[#E8EAF0]'
           }`}
         >
+          <Activity className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
           <span>R-Mode</span>
         </button>
 
         <div
           role="group"
           aria-label="Theme preference"
-          className="inline-flex items-center rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F0F3FA] dark:bg-[#0F131A] p-0.5"
+          className="hidden sm:inline-flex h-8 items-center rounded-[6px] border border-[#252932] bg-[#14171D] p-0.5"
         >
           <button
             type="button"
             onClick={() => onChangeTheme('light')}
             title="Light theme"
             aria-label="Light theme"
-            className={`rounded px-1.5 py-1 transition-colors ${
+            className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
               theme === 'light'
-                ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC] border border-[#E0E3EB] dark:border-transparent'
-                : 'text-[#6A6D78] dark:text-[#868993] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                ? 'bg-[#252932] text-[#E8EAF0]'
+                : 'text-[#737B89] hover:text-[#E8EAF0]'
             }`}
           >
-            <Sun className="h-3.5 w-3.5" />
+            <Sun className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={() => onChangeTheme('dark')}
             title="Dark theme"
             aria-label="Dark theme"
-            className={`rounded px-1.5 py-1 transition-colors ${
+            className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
               theme === 'dark'
-                ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC] border border-[#E0E3EB] dark:border-transparent'
-                : 'text-[#6A6D78] dark:text-[#868993] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                ? 'bg-[#252932] text-[#E8EAF0]'
+                : 'text-[#737B89] hover:text-[#E8EAF0]'
             }`}
           >
-            <Moon className="h-3.5 w-3.5" />
+            <Moon className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
           <button
             type="button"
             onClick={() => onChangeTheme('system')}
             title="System theme"
             aria-label="System theme"
-            className={`rounded px-1.5 py-1 transition-colors ${
+            className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
               theme === 'system'
-                ? 'bg-white dark:bg-[#2A2E39] text-[#131722] dark:text-[#D1D4DC] border border-[#E0E3EB] dark:border-transparent'
-                : 'text-[#6A6D78] dark:text-[#868993] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
+                ? 'bg-[#252932] text-[#E8EAF0]'
+                : 'text-[#737B89] hover:text-[#E8EAF0]'
             }`}
           >
-            <Monitor className="h-3.5 w-3.5" />
+            <Monitor className="h-3.5 w-3.5" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -188,11 +202,92 @@ export function TopToolbar({
           type="button"
           onClick={onSignOut}
           title="Sign Out"
-          className="inline-flex items-center gap-1 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#0F131A] px-2 py-1 text-xs font-medium text-[#6A6D78] dark:text-[#868993] hover:text-[#F23645] hover:bg-[#FDECEF] dark:hover:bg-[#F23645]/10 transition-colors"
+          className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#252932] bg-transparent hover:bg-[#161920] px-2.5 text-[12px] font-medium text-[#858B96] hover:text-[#E8EAF0] transition-colors focus:outline-none focus:border-[#A5B4FC]/60"
         >
-          <LogOut className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Sign Out</span>
+          <LogOut className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+          <span className="hidden lg:inline">Sign Out</span>
         </button>
+
+        {/* Mobile / Tablet Overflow Menu */}
+        <div className="relative md:hidden" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-label="More controls"
+            aria-expanded={menuOpen}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#252932] bg-transparent hover:bg-[#161920] text-[#858B96] hover:text-[#E8EAF0] transition-colors focus:outline-none focus:border-[#A5B4FC]/60"
+          >
+            <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 mt-2 w-52 rounded-[8px] border border-[#252932] bg-[#101217] py-1.5 z-50">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenRiskCalc();
+                  setMenuOpen(false);
+                }}
+                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#E8EAF0] hover:bg-[#161920] flex items-center gap-2.5"
+              >
+                <Calculator className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+                <span>Risk Calculator</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onToggleROnly();
+                  setMenuOpen(false);
+                }}
+                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#E8EAF0] hover:bg-[#161920] flex items-center justify-between"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Activity className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+                  <span>R-Mode</span>
+                </span>
+                {rOnlyMode && <span className="text-[11px] text-[#A5B4FC]">On</span>}
+              </button>
+
+              <div className="sm:hidden border-t border-[#252932] my-1.5 pt-1.5 px-3">
+                <div className="text-[11px] font-medium text-[#858B96] mb-1.5">Theme</div>
+                <div className="grid grid-cols-3 gap-1">
+                  {(['light', 'dark', 'system'] as ThemePreference[]).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => {
+                        onChangeTheme(t);
+                        setMenuOpen(false);
+                      }}
+                      className={`py-1 rounded text-[11.5px] font-medium capitalize border transition-colors ${
+                        theme === t
+                          ? 'border-[#A5B4FC]/40 bg-[#191D25] text-[#A5B4FC]'
+                          : 'border-[#252932] text-[#858B96] hover:text-[#E8EAF0]'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sm:hidden border-t border-[#252932] mt-1.5 pt-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onSignOut();
+                  }}
+                  className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#858B96] hover:text-[#E8EAF0] hover:bg-[#161920] flex items-center gap-2.5"
+                >
+                  <LogOut className="h-3.5 w-3.5 text-[#737B89]" strokeWidth={1.5} />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
