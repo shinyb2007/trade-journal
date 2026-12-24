@@ -169,7 +169,12 @@ export function UploadScreenshotModal({
     setResult(null);
 
     if (!isAcceptedImageFile(file)) {
-      setError('Unsupported file format. Please select a JPG, PNG, or WebP image.');
+      setError('Unsupported file format. Please upload a JPG, PNG, or WebP image.');
+      return;
+    }
+
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      setError('Image must be between 1 byte and 10 MB.');
       return;
     }
 
@@ -597,6 +602,7 @@ export function UploadScreenshotModal({
                     <CheckCircle2 className="h-4 w-4 text-[#089981] dark:text-[#26A69A] shrink-0" />
                     <input
                       type="text"
+                      maxLength={20}
                       value={editTicker}
                       onChange={(e) => setEditTicker(e.target.value.toUpperCase())}
                       placeholder="TICKER"

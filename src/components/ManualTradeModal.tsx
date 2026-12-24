@@ -278,6 +278,7 @@ export function ManualTradeModal({
                   id="manual-ticker"
                   type="text"
                   required
+                  maxLength={20}
                   value={ticker}
                   onChange={(e) => setTicker(e.target.value)}
                   placeholder="e.g. NVDA or BTCUSDT"
@@ -616,6 +617,7 @@ export function ManualTradeModal({
               <textarea
                 id="manual-note"
                 rows={2}
+                maxLength={2000}
                 value={reflectionNote}
                 onChange={(e) => setReflectionNote(e.target.value)}
                 placeholder="Setup trigger, execution quality, or lesson learned..."

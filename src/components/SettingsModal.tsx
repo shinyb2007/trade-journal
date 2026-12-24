@@ -106,6 +106,7 @@ export function SettingsModal({
               <input
                 id="display-name-input"
                 type="text"
+                maxLength={40}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Biswajit"
