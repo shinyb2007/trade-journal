@@ -581,6 +581,7 @@ export function AnalyticsPage({
                     tick={{ fontSize: 11, fill: '#71717A' }}
                   />
                   <Tooltip
+                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                     contentStyle={{
                       backgroundColor: '#181A20',
                       border: '1px solid rgba(255,255,255,0.1)',
@@ -606,15 +607,15 @@ export function AnalyticsPage({
       </div>
 
       {/* Monthly Trading Calendar */}
-      <div className={`${CARD_SURFACE} p-5`}>
-        <div className="flex items-center justify-between mb-4">
+      <div className={`${CARD_SURFACE} p-4 sm:p-5`}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-4">
           <div className="flex items-center gap-2">
             <CalendarIcon className="h-4 w-4 text-[#6B7280] dark:text-[#8E929C]" />
             <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
               Trading Calendar
             </h3>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2">
             <button
               type="button"
               onClick={() =>
@@ -641,61 +642,65 @@ export function AnalyticsPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-[#6B7280] dark:text-[#8E929C] mb-1.5">
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-            <div key={d} className="py-1">
-              {d}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 gap-1.5">
-          {calendarCells.map((cell, idx) => {
-            if (!cell.day || !cell.key) {
-              return <div key={idx} className="h-16 sm:h-20 rounded-lg bg-transparent" />;
-            }
-            const info = dailyMap.get(cell.key);
-            const hasTrades = Boolean(info && info.count > 0);
-            const isGreen = Boolean(info && info.pnl > 0);
-            const isRed = Boolean(info && info.pnl < 0);
-
-            return (
-              <div
-                key={cell.key}
-                className={`h-16 sm:h-20 rounded-lg border p-2 flex flex-col justify-between text-left transition-colors ${
-                  isGreen
-                    ? 'border-emerald-500/30 bg-emerald-500/[0.07]'
-                    : isRed
-                      ? 'border-rose-500/30 bg-rose-500/[0.07]'
-                      : 'border-[#E5E7EB] dark:border-white/[0.06] bg-[#F9FAFB] dark:bg-white/[0.02]'
-                }`}
-              >
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-medium text-[#6B7280] dark:text-[#8E929C] tabular-nums">
-                    {cell.day}
-                  </span>
-                  {hasTrades && (
-                    <span className="text-[10px] text-[#6B7280] dark:text-[#8E929C] tabular-nums">
-                      {info!.count}t
-                    </span>
-                  )}
+        <div className="overflow-x-auto -mx-1 px-1">
+          <div className="min-w-[460px] sm:min-w-0">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 text-center text-[11px] font-medium text-[#6B7280] dark:text-[#8E929C] mb-1.5">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+                <div key={d} className="py-1">
+                  {d}
                 </div>
-                {hasTrades && (
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+              {calendarCells.map((cell, idx) => {
+                if (!cell.day || !cell.key) {
+                  return <div key={idx} className="h-16 sm:h-20 rounded-lg bg-transparent" />;
+                }
+                const info = dailyMap.get(cell.key);
+                const hasTrades = Boolean(info && info.count > 0);
+                const isGreen = Boolean(info && info.pnl > 0);
+                const isRed = Boolean(info && info.pnl < 0);
+
+                return (
                   <div
-                    className={`text-[11px] font-semibold tabular-nums truncate ${
+                    key={cell.key}
+                    className={`h-16 sm:h-20 rounded-lg border p-1.5 sm:p-2 flex flex-col justify-between text-left transition-colors ${
                       isGreen
-                        ? 'text-emerald-600 dark:text-emerald-400'
+                        ? 'border-emerald-500/30 bg-emerald-500/[0.07]'
                         : isRed
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : 'text-[#6B7280] dark:text-[#8E929C]'
+                          ? 'border-rose-500/30 bg-rose-500/[0.07]'
+                          : 'border-[#E5E7EB] dark:border-white/[0.06] bg-[#F9FAFB] dark:bg-white/[0.02]'
                     }`}
                   >
-                    {maskMoney(info!.pnl)}
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-medium text-[#6B7280] dark:text-[#8E929C] tabular-nums">
+                        {cell.day}
+                      </span>
+                      {hasTrades && (
+                        <span className="text-[10px] text-[#6B7280] dark:text-[#8E929C] tabular-nums">
+                          {info!.count}t
+                        </span>
+                      )}
+                    </div>
+                    {hasTrades && (
+                      <div
+                        className={`text-[11px] font-semibold tabular-nums truncate ${
+                          isGreen
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : isRed
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-[#6B7280] dark:text-[#8E929C]'
+                        }`}
+                      >
+                        {maskMoney(info!.pnl)}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>

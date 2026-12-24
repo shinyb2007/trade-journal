@@ -441,6 +441,7 @@ export function EdgeBreakdownSections({
                   tick={{ fontSize: 11, fill: '#71717A' }}
                 />
                 <Tooltip
+                  cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                   contentStyle={{
                     backgroundColor: '#181A20',
                     border: '1px solid rgba(255,255,255,0.1)',
@@ -580,6 +581,7 @@ export function EdgeBreakdownSections({
                   />
                   <ReferenceLine x={0} stroke="#3F3F46" />
                   <Tooltip
+                    cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                     contentStyle={{
                       backgroundColor: '#181A20',
                       border: '1px solid rgba(255,255,255,0.1)',
@@ -625,6 +627,7 @@ export function EdgeBreakdownSections({
                 <XAxis dataKey="session" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#71717A' }} />
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#71717A' }} />
                 <Tooltip
+                  cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                   contentStyle={{
                     backgroundColor: '#181A20',
                     border: '1px solid rgba(255,255,255,0.1)',
@@ -734,6 +737,7 @@ export function EdgeBreakdownSections({
                 <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#71717A' }} />
                 <YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#71717A' }} />
                 <Tooltip
+                  cursor={{ fill: 'rgba(148, 163, 184, 0.08)' }}
                   contentStyle={{
                     backgroundColor: '#181A20',
                     border: '1px solid rgba(255,255,255,0.1)',
