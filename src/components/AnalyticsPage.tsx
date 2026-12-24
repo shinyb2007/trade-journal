@@ -30,6 +30,7 @@ import {
 } from '../lib/analytics';
 import { formatCurrency } from '../lib/format';
 import type { Trade } from '../types/trade';
+import { EdgeBreakdownSections } from './EdgeBreakdownSections';
 
 interface AnalyticsPageProps {
   trades: Trade[];
@@ -385,6 +386,13 @@ export function AnalyticsPage({
           </div>
         )}
       </div>
+
+      {/* Appended Edge Breakdown Sections */}
+      <EdgeBreakdownSections
+        trades={sortedTrades}
+        feeMode={feeMode}
+        blurBalance={blurBalance}
+      />
 
       {/* Bottom 2-Column Bento Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
