@@ -421,15 +421,6 @@ export function SidebarNav({
 
         <button
           type="button"
-          onClick={onOpenRiskCalc}
-          className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#6A6D78] dark:text-[#868993]"
-        >
-          <Calculator className="h-4 w-4" />
-          <span>Risk Calc</span>
-        </button>
-
-        <button
-          type="button"
           onClick={onOpenSettings}
           className="relative flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#6A6D78] dark:text-[#868993]"
         >

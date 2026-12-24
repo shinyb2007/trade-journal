@@ -67,13 +67,18 @@ export function TradesTable({
 }: TradesTableProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeStatus>('all');
+  const [sideFilter, setSideFilter] = useState<'all' | 'long' | 'short'>('all');
+  const [sortBy, setSortBy] = useState<
+    'newest' | 'oldest' | 'pnl_high' | 'pnl_low' | 'rr_high' | 'symbol'
+  >('newest');
 
   const tiltTradeIds = useMemo(() => detectTiltTradeIds(trades), [trades]);
 
   const filteredTrades = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return trades.filter((t) => {
+    const list = trades.filter((t) => {
       if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+      if (sideFilter !== 'all' && t.direction?.toLowerCase() !== sideFilter) return false;
       if (!q) return true;
       const inTicker = t.ticker?.toLowerCase().includes(q) ?? false;
       const inTf = t.timeframe?.toLowerCase().includes(q) ?? false;
@@ -82,7 +87,27 @@ export function TradesTable({
       const inTags = (t.tags ?? []).some((tag) => tag.toLowerCase().includes(q));
       return inTicker || inTf || inSetup || inNotes || inTags;
     });
-  }, [trades, search, statusFilter]);
+
+    return [...list].sort((a, b) => {
+      const dateA = new Date(a.visible_date || a.created_at).getTime();
+      const dateB = new Date(b.visible_date || b.created_at).getTime();
+      switch (sortBy) {
+        case 'oldest':
+          return dateA - dateB;
+        case 'pnl_high':
+          return (getEffectivePnl(b, feeMode) ?? -Infinity) - (getEffectivePnl(a, feeMode) ?? -Infinity);
+        case 'pnl_low':
+          return (getEffectivePnl(a, feeMode) ?? Infinity) - (getEffectivePnl(b, feeMode) ?? Infinity);
+        case 'rr_high':
+          return (b.risk_reward ?? -Infinity) - (a.risk_reward ?? -Infinity);
+        case 'symbol':
+          return (a.ticker ?? '').localeCompare(b.ticker ?? '');
+        case 'newest':
+        default:
+          return dateB - dateA;
+      }
+    });
+  }, [trades, search, statusFilter, sideFilter, sortBy, feeMode]);
 
   useEffect(() => {
     onFilteredIdsChange?.(filteredTrades.map((t) => t.id));
@@ -191,7 +216,45 @@ export function TradesTable({
           )}
         </div>
 
-        <div className="no-print flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="no-print flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5">
+          {/* Side & Sort Dropdowns */}
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
+            <select
+              aria-label="Filter by side"
+              value={sideFilter}
+              onChange={(e) => setSideFilter(e.target.value as 'all' | 'long' | 'short')}
+              className="w-full sm:w-auto h-8 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-2.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none"
+            >
+              <option value="all">All Sides</option>
+              <option value="long">Long</option>
+              <option value="short">Short</option>
+            </select>
+
+            <select
+              aria-label="Sort trades"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as
+                    | 'newest'
+                    | 'oldest'
+                    | 'pnl_high'
+                    | 'pnl_low'
+                    | 'rr_high'
+                    | 'symbol'
+                )
+              }
+              className="w-full sm:w-auto h-8 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-2.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="pnl_high">Highest PnL</option>
+              <option value="pnl_low">Lowest PnL</option>
+              <option value="rr_high">Highest R:R</option>
+              <option value="symbol">Symbol (A–Z)</option>
+            </select>
+          </div>
+
           {/* Flat Pill Filter Tabs */}
           <div className="flex items-center gap-1 overflow-x-auto">
             <button
