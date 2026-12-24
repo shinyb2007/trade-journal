@@ -6,7 +6,7 @@ export default {
     extend: {
       fontFamily: {
         sans: [
-          'Inter',
+          'Manrope',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Trebuchet MS"',
