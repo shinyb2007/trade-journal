@@ -271,3 +271,29 @@ export function setStoredOnboardingDone(done: boolean): void {
     // Ignore storage errors
   }
 }
+
+const LOCAL_CHART_PREFIX = 'trade_journal_chart_';
+
+export function getLocalChartImage(tradeId: string): string | null {
+  try {
+    return localStorage.getItem(`${LOCAL_CHART_PREFIX}${tradeId}`);
+  } catch {
+    return null;
+  }
+}
+
+export function setLocalChartImage(tradeId: string, dataUrl: string): void {
+  try {
+    localStorage.setItem(`${LOCAL_CHART_PREFIX}${tradeId}`, dataUrl);
+  } catch {
+    // Ignore QuotaExceededError or storage errors
+  }
+}
+
+export function removeLocalChartImage(tradeId: string): void {
+  try {
+    localStorage.removeItem(`${LOCAL_CHART_PREFIX}${tradeId}`);
+  } catch {
+    // Ignore storage errors
+  }
+}

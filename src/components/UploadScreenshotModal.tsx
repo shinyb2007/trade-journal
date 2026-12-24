@@ -15,6 +15,7 @@ import { computeFileSha256, downscaleImageToBase64, isAcceptedImageFile } from '
 import {
   getStoredGeminiKey,
   getStoredTimeMachineNote,
+  setLocalChartImage,
   setStoredTimeMachineNote,
   type PersonaId,
 } from '../lib/storage';
@@ -336,6 +337,10 @@ export function UploadScreenshotModal({
 
       if (!targetTradeId) {
         throw new Error('Could not locate the newly created trade row to update.');
+      }
+
+      if (previewUrl) {
+        setLocalChartImage(targetTradeId, previewUrl);
       }
 
       const trimmedNote = quickNote.trim();

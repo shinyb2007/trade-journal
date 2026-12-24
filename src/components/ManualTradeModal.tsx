@@ -3,12 +3,16 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  ImagePlus,
   Loader2,
   PenLine,
   Star,
+  Trash2,
   X,
 } from 'lucide-react';
 import { SUPABASE_URL, isSupabaseConfigured, supabase } from '../lib/supabase';
+import { downscaleImageToBase64 } from '../lib/image';
+import { setLocalChartImage } from '../lib/storage';
 import {
   EMOTION_PRESETS,
   MISTAKE_PRESETS,
@@ -69,6 +73,7 @@ export function ManualTradeModal({
   const [mistakeTags, setMistakeTags] = useState<string[]>([]);
   const [executionStars, setExecutionStars] = useState<number | null>(null);
   const [reflectionNote, setReflectionNote] = useState('');
+  const [chartPreviewUrl, setChartPreviewUrl] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +96,7 @@ export function ManualTradeModal({
       setMistakeTags([]);
       setExecutionStars(null);
       setReflectionNote('');
+      setChartPreviewUrl(null);
       setError(null);
     }
   }, [isOpen]);
@@ -194,11 +200,15 @@ export function ManualTradeModal({
         needs_review: false,
       };
 
-      const { error: insertError } = await supabase
+      const { data: insertedRow, error: insertError } = await supabase
         .from('trades')
         .insert(payload)
         .select()
         .single();
+
+      if (!insertError && insertedRow?.id && chartPreviewUrl) {
+        setLocalChartImage(insertedRow.id, chartPreviewUrl);
+      }
 
       if (insertError) {
         // Fallback: if direct client INSERT is restricted by RLS, try Edge Function manual mode
@@ -619,20 +629,64 @@ export function ManualTradeModal({
                 <span>{error}</span>
               </div>
             )}
+
+            {/* Optional Chart Screenshot */}
+            <div>
+              <label className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
+                Chart Screenshot <span className="text-[#787B86] font-normal">(Optional)</span>
+              </label>
+              {chartPreviewUrl ? (
+                <div className="relative rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] overflow-hidden bg-[#F8F9FD] dark:bg-[#131722]">
+                  <img
+                    src={chartPreviewUrl}
+                    alt="Trade chart preview"
+                    className="w-full h-32 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setChartPreviewUrl(null)}
+                    className="absolute top-2 right-2 rounded-md bg-black/70 hover:bg-black text-white p-1.5 transition-colors"
+                    title="Remove chart"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex items-center justify-center gap-2 rounded-md border border-dashed border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] hover:bg-[#F0F3FA] dark:hover:bg-[#1E222D] py-3 px-4 text-xs text-[#787B86] cursor-pointer transition-colors">
+                  <ImagePlus className="h-4 w-4" />
+                  <span>Attach chart image (saved locally)</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const scaled = await downscaleImageToBase64(file, 900);
+                        setChartPreviewUrl(scaled.previewUrl);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to load image.');
+                      }
+                    }}
+                  />
+                </label>
+              )}
+            </div>
           </div>
 
-          <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-end gap-2">
+          <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
+              className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] px-4 py-2 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#089981] hover:bg-[#07806b] disabled:opacity-60 px-4 py-1.5 text-xs font-semibold text-white transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#089981] hover:bg-[#07806b] disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white transition-colors"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Save Trade

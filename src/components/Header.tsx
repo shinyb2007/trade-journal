@@ -2,11 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
-  BookMarked,
   BookOpen,
   Calculator,
-  Eye,
-  EyeOff,
   LogOut,
   Monitor,
   Moon,
@@ -42,12 +39,9 @@ const NAV_LABELS: Record<NavSection, string> = {
 export function TopToolbar({
   activeNav,
   theme,
-  blurBalance,
   rOnlyMode,
   onChangeTheme,
-  onToggleBlurBalance,
   onToggleROnly,
-  onOpenRiskCalc,
   onSignOut,
 }: TopToolbarProps) {
   const [now, setNow] = useState(() => new Date());
@@ -95,11 +89,6 @@ export function TopToolbar({
         <span className="hidden sm:inline text-[13px] font-normal text-[#747B87] dark:text-[#858B96] truncate">
           {NAV_LABELS[activeNav]}
         </span>
-
-        <div className="hidden md:flex items-center gap-1.5 ml-1 shrink-0">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#16A37A] dark:bg-[#18B889]" />
-          <span className="text-[11px] font-[450] text-[#747B87] dark:text-[#858B96]">Synced</span>
-        </div>
       </div>
 
       {/* CENTER / RIGHT — Session Information */}
@@ -115,43 +104,6 @@ export function TopToolbar({
 
       {/* FAR RIGHT — Application Controls */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={onOpenRiskCalc}
-          title="Risk Calculator"
-          className="group hidden md:inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] active:bg-[#EEF0F4] dark:active:bg-[#222834] transition-colors focus:outline-none"
-        >
-          <Calculator
-            className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89] group-hover:text-[#20232A] dark:group-hover:text-[#E8EAF0] transition-colors"
-            strokeWidth={1.5}
-          />
-          <span>Risk Calc</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleBlurBalance}
-          title={blurBalance ? 'Show dollar amounts' : 'Hide dollar amounts'}
-          className={`group inline-flex h-8 items-center gap-1.5 rounded-[6px] px-2.5 text-[12.5px] font-medium transition-colors focus:outline-none ${
-            blurBalance
-              ? 'bg-[#EEF0F4] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
-              : 'text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26]'
-          }`}
-        >
-          {blurBalance ? (
-            <EyeOff
-              className="h-[15px] w-[15px] shrink-0 text-[#20232A] dark:text-[#E8EAF0]"
-              strokeWidth={1.5}
-            />
-          ) : (
-            <Eye
-              className="h-[15px] w-[15px] shrink-0 text-[#747B87] dark:text-[#737B89] group-hover:text-[#20232A] dark:group-hover:text-[#E8EAF0] transition-colors"
-              strokeWidth={1.5}
-            />
-          )}
-          <span className="hidden sm:inline">{blurBalance ? 'Show $' : 'Hide $'}</span>
-        </button>
-
         <button
           type="button"
           onClick={onToggleROnly}
@@ -259,18 +211,6 @@ export function TopToolbar({
               <button
                 type="button"
                 onClick={() => {
-                  onOpenRiskCalc();
-                  setMenuOpen(false);
-                }}
-                className="w-full px-3 py-2 text-left text-[12.5px] font-medium text-[#20232A] dark:text-[#E8EAF0] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1E26] flex items-center gap-2.5"
-              >
-                <Calculator className="h-[15px] w-[15px] text-[#747B87] dark:text-[#737B89]" strokeWidth={1.5} />
-                <span>Risk Calculator</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
                   onToggleROnly();
                   setMenuOpen(false);
                 }}
@@ -355,7 +295,6 @@ export function SidebarNav({
   userEmail,
   onSelectNav,
   onOpenRiskCalc,
-  onOpenCheatSheet,
   onOpenCommandBar,
   onOpenSettings,
   onSignOut,
@@ -400,18 +339,6 @@ export function SidebarNav({
             >
               <Calculator className="h-4 w-4 shrink-0" />
               <span>Risk Calculator</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenCheatSheet}
-              className="w-full flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium text-[#6A6D78] dark:text-[#868993] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#1E222D] transition-colors"
-            >
-              <span className="flex items-center gap-2.5">
-                <BookMarked className="h-4 w-4 shrink-0" />
-                <span>Setup Cheat Sheet</span>
-              </span>
-              <span className="text-[10px] font-mono opacity-70">P</span>
             </button>
 
             <button

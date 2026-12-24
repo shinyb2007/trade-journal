@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, Image as ImageIcon, Skull } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import type { FeeMode } from '../lib/storage';
+import { getLocalChartImage, type FeeMode } from '../lib/storage';
 import { formatRMultiple, getEffectivePnl, getTradeRValue } from '../lib/analytics';
 import { formatCurrency, formatDate } from '../lib/format';
 import type { Trade } from '../types/trade';
@@ -151,7 +151,8 @@ export function GallerySection({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {visibleTrades.map((t) => {
-            const thumb = t.image_path ? signedUrls[t.image_path] : undefined;
+            const thumb =
+              getLocalChartImage(t.id) ?? (t.image_path ? signedUrls[t.image_path] : undefined);
             const effPnl = getEffectivePnl(t, feeMode);
             const rVal = getTradeRValue(t);
             const isLong = t.direction?.toLowerCase() === 'long';
