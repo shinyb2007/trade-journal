@@ -31,6 +31,7 @@ import {
 import { formatCurrency } from '../lib/format';
 import type { Trade } from '../types/trade';
 import { EdgeBreakdownSections } from './EdgeBreakdownSections';
+import { InfoHint } from './InfoHint';
 
 interface AnalyticsPageProps {
   trades: Trade[];
@@ -291,6 +292,8 @@ export function AnalyticsPage({
           context={`${stats.wins}W · ${stats.losses}L`}
           positive={stats.totalPnl >= 0}
           badgeText={stats.avgR !== null ? formatRMultiple(stats.avgR) : '—'}
+          shows="Total number of trades you've recorded."
+          doesnt="Tell you whether those trades made money."
         />
         <DepthKpiCard
           title="Win Rate"
@@ -298,6 +301,8 @@ export function AnalyticsPage({
           context="decided setups"
           positive={stats.winRate >= 50}
           badgeText={`${stats.wins}/${stats.wins + stats.losses}`}
+          shows="How often your closed trades end in a profit."
+          doesnt="Mean you're profitable if your losses are bigger than your wins."
         />
         <DepthKpiCard
           title="Profit Factor"
@@ -305,6 +310,8 @@ export function AnalyticsPage({
           context={`Avg ${maskMoney(stats.expectancy)}/trade`}
           positive={stats.profitFactor >= 1}
           badgeText={stats.profitFactor >= 1 ? 'Positive' : 'Negative'}
+          shows="How much you make for every $1 you lose (above 1.0 is profitable)."
+          doesnt="Show how long your losing streaks can get."
         />
       </div>
 
@@ -312,8 +319,12 @@ export function AnalyticsPage({
       <div className={`${CARD_SURFACE} p-5`}>
         <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
           <div>
-            <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
-              Equity over time
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
+              <span>Equity over time</span>
+              <InfoHint
+                shows="Your total profit or loss growing across closed trades."
+                doesnt="Include open trades that haven't closed yet."
+              />
             </div>
             <div className="mt-1 text-2xl sm:text-[28px] font-semibold tracking-tight tabular-nums text-[#111827] dark:text-[#F4F4F5]">
               {maskMoney(stats.totalPnl)}
@@ -697,17 +708,24 @@ function DepthKpiCard({
   context,
   positive,
   badgeText,
+  shows,
+  doesnt,
 }: {
   title: string;
   value: string;
   context: string;
   positive: boolean;
   badgeText: string;
+  shows: string;
+  doesnt: string;
 }) {
   return (
     <div className={`${CARD_SURFACE} p-4 sm:p-5`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">{title}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
+          <span>{title}</span>
+          <InfoHint shows={shows} doesnt={doesnt} />
+        </span>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
             positive

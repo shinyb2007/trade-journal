@@ -17,6 +17,7 @@ import type { FeeMode } from '../lib/storage';
 import { formatRMultiple, getEffectivePnl, getTradeDayKey, getTradeRValue } from '../lib/analytics';
 import { formatCurrency } from '../lib/format';
 import type { Trade } from '../types/trade';
+import { InfoHint } from './InfoHint';
 
 interface EdgeBreakdownSectionsProps {
   trades: Trade[];
@@ -299,7 +300,7 @@ export function EdgeBreakdownSections({
       {/* 1. Section Sub-Header + $ | R Toggle */}
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold tracking-tight text-[#111827] dark:text-[#F4F4F5]">
-          Edge Breakdown
+          Where Your Edge Comes From
         </h2>
         <div className="inline-flex rounded-lg border border-[#E5E7EB] dark:border-white/[0.08] bg-white dark:bg-[#121418] p-0.5 text-xs">
           {(['usd', 'r'] as UnitMode[]).map((u) => (
@@ -322,8 +323,12 @@ export function EdgeBreakdownSections({
       {/* Metric Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className={`${CARD_SURFACE} p-4 sm:p-5`}>
-          <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
-            Expectancy
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
+            <span>Avg Profit per Trade</span>
+            <InfoHint
+              shows="How much you make or lose on an average trade."
+              doesnt="Guarantee every single trade will hit this number."
+            />
           </div>
           <div
             className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${
@@ -342,8 +347,12 @@ export function EdgeBreakdownSections({
         </div>
 
         <div className={`${CARD_SURFACE} p-4 sm:p-5`}>
-          <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
-            Avg Win vs. Avg Loss
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
+            <span>Average Win vs. Average Loss</span>
+            <InfoHint
+              shows="Compares your typical winning trade to your typical losing trade."
+              doesnt="Show how often you win or lose."
+            />
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2 text-lg font-semibold tabular-nums">
             <span className="text-emerald-600 dark:text-emerald-400">
@@ -366,8 +375,12 @@ export function EdgeBreakdownSections({
         </div>
 
         <div className={`${CARD_SURFACE} p-4 sm:p-5`}>
-          <div className="text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
-            Max Drawdown
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280] dark:text-[#8E929C]">
+            <span>Biggest Drop from Peak</span>
+            <InfoHint
+              shows="The worst drop your account had from its highest point."
+              doesnt="Mean your account stayed down—you may have recovered."
+            />
           </div>
           <div className="mt-2 flex items-baseline gap-2.5">
             <span className="text-2xl font-semibold tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
@@ -386,9 +399,15 @@ export function EdgeBreakdownSections({
       {/* 2. Underwater Drawdown Chart */}
       <div className={`${CARD_SURFACE} p-5`}>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
-            Underwater Drawdown
-          </h3>
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Account Dips Over Time
+            </h3>
+            <InfoHint
+              shows="How deep your account dipped below its best point over time."
+              doesnt="Show total profit—only the dips along the way."
+            />
+          </div>
           <span className="text-xs text-[#6B7280] dark:text-[#8E929C] tabular-nums">
             Peak-to-trough ({unit === 'usd' ? '$' : 'R'})
           </span>
@@ -448,9 +467,15 @@ export function EdgeBreakdownSections({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Playbook / Setup Breakdown */}
         <div className={`${CARD_SURFACE} p-5`}>
-          <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5] mb-4">
-            Playbook / Setup Breakdown
-          </h3>
+          <div className="flex items-center gap-1.5 mb-4">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Best &amp; Worst Strategies
+            </h3>
+            <InfoHint
+              shows="Which trade setups make or lose you money."
+              doesnt="Account for changing market conditions."
+            />
+          </div>
           {setupRows.length === 0 ? (
             <EmptyCard text="No setup data yet." />
           ) : (
@@ -506,9 +531,15 @@ export function EdgeBreakdownSections({
         {/* Instrument & Direction Split */}
         <div className={`${CARD_SURFACE} p-5`}>
           <div className="flex items-center justify-between gap-2 mb-4">
-            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
-              Instrument &amp; Direction Split
-            </h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+                Profit by Coin / Stock
+              </h3>
+              <InfoHint
+                shows="Which symbols and directions (Long/Short) perform best."
+                doesnt="Predict which symbol will move next."
+              />
+            </div>
             <div className="inline-flex rounded-lg border border-[#E5E7EB] dark:border-white/[0.08] bg-[#F9FAFB] dark:bg-white/[0.03] p-0.5 text-xs">
               {(['all', 'long', 'short'] as DirectionFilter[]).map((d) => (
                 <button
@@ -574,9 +605,15 @@ export function EdgeBreakdownSections({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Session Performance */}
         <div className={`${CARD_SURFACE} p-5 lg:col-span-5`}>
-          <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5] mb-4">
-            Session Performance
-          </h3>
+          <div className="flex items-center gap-1.5 mb-4">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Best Time of Day
+            </h3>
+            <InfoHint
+              shows="Which market session (Asian, London, NY) works best for you."
+              doesnt="Factor in one-off news events."
+            />
+          </div>
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={sessionData} margin={{ top: 18 }}>
@@ -614,9 +651,15 @@ export function EdgeBreakdownSections({
 
         {/* Day x Hour Heatmap */}
         <div className={`${CARD_SURFACE} p-5 lg:col-span-7 overflow-x-auto`}>
-          <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5] mb-4">
-            Day × Hour Heatmap
-          </h3>
+          <div className="flex items-center gap-1.5 mb-4">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Best Days &amp; Hours
+            </h3>
+            <InfoHint
+              shows="Which weekdays and hours you trade best."
+              doesnt="Mean you should force trades just because a box is green."
+            />
+          </div>
           <div className="min-w-[420px] space-y-1.5">
             <div className="grid grid-cols-9 gap-1.5 text-[10px] text-[#6B7280] dark:text-[#8E929C] text-center">
               <div />
@@ -671,9 +714,15 @@ export function EdgeBreakdownSections({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* R-Multiple Distribution */}
         <div className={`${CARD_SURFACE} p-5`}>
-          <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5] mb-4">
-            R-Multiple Distribution
-          </h3>
+          <div className="flex items-center gap-1.5 mb-4">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Win &amp; Loss Size Spread
+            </h3>
+            <InfoHint
+              shows="Groups your trades by how big the win or loss was compared to your risk."
+              doesnt="Show exact dollar amounts."
+            />
+          </div>
           <div className="h-52 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={rBins}>
@@ -714,9 +763,15 @@ export function EdgeBreakdownSections({
 
         {/* Plan Adherence */}
         <div className={`${CARD_SURFACE} p-5 flex flex-col justify-between`}>
-          <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5] mb-4">
-            Plan Adherence
-          </h3>
+          <div className="flex items-center gap-1.5 mb-4">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Following Your Plan
+            </h3>
+            <InfoHint
+              shows="Compares your results when you followed your rules vs. broke them."
+              doesnt="Judge individual trades—only your overall discipline."
+            />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-auto">
             <div className={`${INNER_TILE} p-4 space-y-2`}>
               <div className="flex items-center justify-between text-xs">
