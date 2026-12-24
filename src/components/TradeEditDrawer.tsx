@@ -135,6 +135,7 @@ export function TradeEditDrawer({
   const [sliderPct, setSliderPct] = useState(50);
 
   const [saving, setSaving] = useState(false);
+  const [cardPreviewUrl, setCardPreviewUrl] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -288,97 +289,134 @@ export function TradeEditDrawer({
 
   function handleExportTradeCard() {
     if (!trade) return;
+    const activeTrade = trade;
     const canvas = document.createElement('canvas');
     canvas.width = 960;
     canvas.height = 540;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.fillStyle = '#F0F3FA';
-    ctx.fillRect(0, 0, 960, 540);
+    function drawCard(bgImage: HTMLImageElement | null) {
+      if (!ctx) return;
+      if (bgImage) {
+        ctx.drawImage(bgImage, 0, 0, 960, 540);
+      } else {
+        ctx.fillStyle = '#0D0B0A';
+        ctx.fillRect(0, 0, 960, 540);
+      }
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.strokeStyle = '#E0E3EB';
-    ctx.lineWidth = 2;
-    ctx.fillRect(36, 36, 888, 468);
-    ctx.strokeRect(36, 36, 888, 468);
+      // Subtle dark overlay for crisp text legibility
+      const grad = ctx.createLinearGradient(0, 0, 0, 540);
+      grad.addColorStop(0, 'rgba(0,0,0,0.35)');
+      grad.addColorStop(0.5, 'rgba(0,0,0,0.45)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.72)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 960, 540);
 
-    ctx.fillStyle = '#131722';
-    ctx.font = 'bold 34px Inter, sans-serif';
-    ctx.fillText(`${trade.ticker || 'TRADE'} ${trade.timeframe ? `· ${trade.timeframe}` : ''}`, 72, 102);
+      // Top centered year / date
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '500 14px Manrope, Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `${activeTrade.visible_date || formatDate(activeTrade.created_at)}`,
+        480,
+        52
+      );
 
-    const dir = (trade.direction || '').toUpperCase();
-    ctx.fillStyle = dir === 'LONG' ? '#089981' : dir === 'SHORT' ? '#F23645' : '#787B86';
-    ctx.font = 'bold 20px Inter, sans-serif';
-    ctx.fillText(dir || 'SETUP', 72, 138);
+      // Ticker & Direction (left)
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 36px Manrope, Inter, sans-serif';
+      ctx.fillText(
+        `${activeTrade.ticker || 'TRADE'}${activeTrade.timeframe ? ` · ${activeTrade.timeframe}` : ''}`,
+        72,
+        132
+      );
 
-    const pnlStr = formatCurrency(trade.pnl);
-    ctx.fillStyle =
-      trade.pnl !== null && trade.pnl > 0
-        ? '#089981'
-        : trade.pnl !== null && trade.pnl < 0
-          ? '#F23645'
-          : '#131722';
-    ctx.font = 'bold 36px Inter, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(pnlStr, 888, 106);
+      const dir = (activeTrade.direction || '').toUpperCase();
+      ctx.fillStyle = dir === 'LONG' ? '#4ADE80' : dir === 'SHORT' ? '#FB7185' : 'rgba(255,255,255,0.75)';
+      ctx.font = '600 18px Manrope, Inter, sans-serif';
+      ctx.fillText(dir || 'SETUP', 72, 166);
 
-    ctx.fillStyle = '#787B86';
-    ctx.font = '600 18px Inter, sans-serif';
-    ctx.fillText((status || 'unset').toUpperCase(), 888, 138);
-    ctx.textAlign = 'left';
+      // PnL & Status (right)
+      const rawPnl = activeTrade.pnl;
+      const effectiveCardPnl =
+        rawPnl === null
+          ? null
+          : status === 'loss'
+            ? -Math.abs(rawPnl)
+            : status === 'win'
+              ? Math.abs(rawPnl)
+              : rawPnl;
+      const pnlStr = formatCurrency(effectiveCardPnl);
+      ctx.fillStyle =
+        status === 'win' || (effectiveCardPnl !== null && effectiveCardPnl > 0)
+          ? '#4ADE80'
+          : status === 'loss' || (effectiveCardPnl !== null && effectiveCardPnl < 0)
+            ? '#FB7185'
+            : '#FFFFFF';
+      ctx.font = '700 40px Manrope, Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(pnlStr, 888, 134);
 
-    ctx.strokeStyle = '#E0E3EB';
-    ctx.beginPath();
-    ctx.moveTo(72, 168);
-    ctx.lineTo(888, 168);
-    ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '600 16px Manrope, Inter, sans-serif';
+      ctx.fillText((status || 'unset').toUpperCase(), 888, 166);
 
-    const metrics = [
-      ['ENTRY', formatPrice(trade.entry)],
-      ['STOP LOSS', formatPrice(trade.stop_loss)],
-      ['TAKE PROFIT', formatPrice(trade.take_profit)],
-      ['R:R', formatRatio(trade.risk_reward)],
-    ];
-    metrics.forEach(([label, val], idx) => {
-      const x = 72 + idx * 204;
-      ctx.fillStyle = '#787B86';
-      ctx.font = '600 14px Inter, sans-serif';
-      ctx.fillText(label, x, 212);
-      ctx.fillStyle = '#131722';
-      ctx.font = 'bold 26px Inter, sans-serif';
-      ctx.fillText(val, x, 248);
-    });
+      // Subtle divider
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(72, 198);
+      ctx.lineTo(888, 198);
+      ctx.stroke();
 
-    const reflectionText =
-      whatWentWell.trim() || mistakeNotes.trim() || notes.trim() || 'Trade Journal execution log';
-    ctx.fillStyle = '#787B86';
-    ctx.font = '600 14px Inter, sans-serif';
-    ctx.fillText('REFLECTION', 72, 315);
+      // Metrics row
+      ctx.textAlign = 'left';
+      const metrics = [
+        ['ENTRY', formatPrice(activeTrade.entry)],
+        ['STOP LOSS', formatPrice(activeTrade.stop_loss)],
+        ['TAKE PROFIT', formatPrice(activeTrade.take_profit)],
+        ['R:R', formatRatio(activeTrade.risk_reward)],
+      ];
+      metrics.forEach(([label, val], idx) => {
+        const x = 72 + idx * 204;
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.font = '600 12px Manrope, Inter, sans-serif';
+        ctx.fillText(label, x, 240);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 26px Manrope, Inter, sans-serif';
+        ctx.fillText(val, x, 276);
+      });
 
-    ctx.fillStyle = '#131722';
-    ctx.font = '500 20px Inter, sans-serif';
-    const maxChars = 72;
-    const line1 = reflectionText.slice(0, maxChars);
-    const line2 = reflectionText.slice(maxChars, maxChars * 2);
-    ctx.fillText(line1, 72, 350);
-    if (line2) ctx.fillText(line2 + (reflectionText.length > maxChars * 2 ? '…' : ''), 72, 382);
+      // Centered editorial branding (Poppins + tighter tracking)
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.font = '500 13px Poppins, Manrope, sans-serif';
+      if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0.06em';
+      ctx.fillText('JOURNAL BY', 480, 398);
 
-    ctx.fillStyle = '#787B86';
-    ctx.font = '500 15px Inter, sans-serif';
-    ctx.fillText(
-      `Trade Journal · ${trade.visible_date || formatDate(trade.created_at)}`,
-      72,
-      468
-    );
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 36px Poppins, Manrope, sans-serif';
+      if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '-0.04em';
+      ctx.fillText('BISWATRADES', 480, 440);
 
-    const url = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `trade-card-${(trade.ticker || 'trade').toLowerCase()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = '400 12px Poppins, Manrope, sans-serif';
+      if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0.02em';
+      const reflectionText =
+        whatWentWell.trim() || mistakeNotes.trim() || notes.trim() || 'DISCIPLINE · CLARITY · CONSISTENCY';
+      ctx.fillText(reflectionText.slice(0, 76), 480, 474);
+      if ('letterSpacing' in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
+
+      setCardPreviewUrl(canvas.toDataURL('image/png'));
+    }
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => drawCard(img);
+    img.onerror = () => drawCard(null);
+    img.src = '/pnl-card-bg.jpg';
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -394,7 +432,8 @@ export function TradeEditDrawer({
         setError('PnL must be a valid number.');
         return;
       }
-      parsedPnl = n;
+      parsedPnl =
+        status === 'loss' ? -Math.abs(n) : status === 'win' ? Math.abs(n) : n;
     }
 
     let parsedFee: number | null = null;
@@ -1261,6 +1300,55 @@ export function TradeEditDrawer({
           </div>
         </form>
       </aside>
+
+      {/* Export Card Preview Modal */}
+      {cardPreviewUrl && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/75"
+          onClick={() => setCardPreviewUrl(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-xl border border-[#E0E3EB] dark:border-white/10 bg-white dark:bg-[#161B22] overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#131722] dark:text-[#F1F2F4]">
+                Trade Card Preview
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCardPreviewUrl(null)}
+                className="rounded-md p-1 text-[#787B86] hover:text-[#131722] dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-5 bg-[#F0F3FA] dark:bg-[#0F131A]">
+              <img
+                src={cardPreviewUrl}
+                alt="Exported trade card preview"
+                className="w-full rounded-lg border border-[#E0E3EB] dark:border-white/10"
+              />
+            </div>
+            <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setCardPreviewUrl(null)}
+                className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39]"
+              >
+                Close
+              </button>
+              <a
+                href={cardPreviewUrl}
+                download={`trade-card-${(trade.ticker || 'trade').toLowerCase()}.png`}
+                className="rounded-md bg-[#2962FF] hover:bg-[#1E53E5] px-4 py-1.5 text-xs font-semibold text-white transition-colors"
+              >
+                Download PNG
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
