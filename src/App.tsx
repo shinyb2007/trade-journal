@@ -32,6 +32,7 @@ import { GreetingBar } from './components/GreetingBar';
 import { ActionHub } from './components/ActionHub';
 import { SummaryCards } from './components/SummaryCards';
 import { AnalyticsSection, type AnalyticsTab } from './components/AnalyticsSection';
+import { AnalyticsPage } from './components/AnalyticsPage';
 import { TradesTable } from './components/TradesTable';
 import { UploadScreenshotModal } from './components/UploadScreenshotModal';
 import { ManualTradeModal } from './components/ManualTradeModal';
@@ -387,10 +388,7 @@ export default function App() {
       }
       return;
     }
-    const targetId = nav === 'analytics' ? 'analytics-section' : 'journal-section';
-    requestAnimationFrame(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function handleJumpToHallOfFame() {
@@ -476,6 +474,14 @@ export default function App() {
               loading={newsLoading}
               error={newsError}
               onRefresh={(force) => void fetchNews(Boolean(force))}
+            />
+          ) : activeNav === 'analytics' ? (
+            <AnalyticsPage
+              trades={trades}
+              feeMode={feeMode}
+              blurBalance={blurBalance}
+              rOnlyMode={rOnlyMode}
+              onSelectTrade={(trade) => setSelectedTrade(trade)}
             />
           ) : activeNav === 'trades' ? (
             <TradesTable
