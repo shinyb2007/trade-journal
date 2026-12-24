@@ -260,6 +260,62 @@ async function fetchFinnhubNews(apiKey: string): Promise<NewsItem[]> {
   }
 }
 
+function formatIsoToIstLabel(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return 'TBD';
+  const parts = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('day')} ${get('month')} · ${get('hour')}:${get('minute')} IST`;
+}
+
+async function fetchLiveEconomicCalendar(): Promise<EconomicEvent[]> {
+  try {
+    const res = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', {
+      headers: { 'User-Agent': 'TradeJournal/1.0' },
+    });
+    if (!res.ok) return buildEconomicCalendar();
+    const raw = (await res.json()) as Array<{
+      title?: string;
+      country?: string;
+      date?: string;
+      impact?: string;
+    }>;
+    if (!Array.isArray(raw) || raw.length === 0) return buildEconomicCalendar();
+
+    const nowMs = Date.now() - 6 * 60 * 60 * 1000; // include events from last 6h + upcoming
+    const filtered = raw
+      .filter((ev) => {
+        const imp = (ev.impact ?? '').toLowerCase();
+        if (imp !== 'high' && imp !== 'medium') return false;
+        const ts = ev.date ? new Date(ev.date).getTime() : 0;
+        return Number.isFinite(ts) && ts >= nowMs;
+      })
+      .sort((a, b) => new Date(a.date!).getTime() - new Date(b.date!).getTime())
+      .slice(0, 8)
+      .map((ev, idx) => ({
+        id: `ff-${idx}-${ev.country ?? 'FX'}`,
+        title: ev.title ?? 'Forex Event',
+        currency: (ev.country ?? 'USD').toUpperCase(),
+        impact: ((ev.impact ?? '').toLowerCase() === 'high' ? 'high' : 'medium') as
+          | 'high'
+          | 'medium',
+        time_label: formatIsoToIstLabel(ev.date ?? ''),
+        day_label: 'Live',
+      }));
+
+    return filtered.length > 0 ? filtered : buildEconomicCalendar();
+  } catch {
+    return buildEconomicCalendar();
+  }
+}
+
 function buildEconomicCalendar(): EconomicEvent[] {
   return [
     {
@@ -358,7 +414,10 @@ Deno.serve(async (req) => {
       feedPromises.push(fetchFinnhubNews(finnhubKey));
     }
 
-    const results = await Promise.all(feedPromises);
+    const [results, liveCalendar] = await Promise.all([
+      Promise.all(feedPromises),
+      fetchLiveEconomicCalendar(),
+    ]);
     const merged = results
       .flat()
       .sort(
@@ -387,7 +446,7 @@ Deno.serve(async (req) => {
       market_mood: computeMarketMood(uniqueItems),
       fetched_at: new Date().toISOString(),
       items: uniqueItems,
-      economic_calendar: buildEconomicCalendar(),
+      economic_calendar: liveCalendar,
       degraded: uniqueItems.length === 0,
     };
 

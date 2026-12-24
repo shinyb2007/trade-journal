@@ -6,8 +6,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -458,35 +456,10 @@ export function AnalyticsPage({
                   ))}
                 </div>
 
-                {/* Pie + Nested Depth Tiles */}
+                {/* Frosted Radial Pie + Nested Depth Tiles */}
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                  <div className="sm:col-span-5 h-44">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={activeBreakdownData}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius={42}
-                          outerRadius={66}
-                          paddingAngle={3}
-                          stroke="none"
-                        >
-                          {activeBreakdownData.map((entry, idx) => (
-                            <Cell key={idx} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: '#181A20',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: 10,
-                            fontSize: 12,
-                            color: '#F4F4F5',
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
+                  <div className="sm:col-span-5 flex items-center justify-center py-1">
+                    <FrostedPieChart data={activeBreakdownData} total={totalBreakdown} />
                   </div>
 
                   <div className="sm:col-span-7 grid grid-cols-2 gap-2.5">
@@ -754,6 +727,158 @@ function DepthKpiCard({
         <span className="text-xs text-[#6B7280] dark:text-[#8E929C] truncate">{context}</span>
       </div>
     </div>
+  );
+}
+
+function FrostedPieChart({
+  data,
+  total,
+}: {
+  data: Array<{ name: string; value: number; color: string }>;
+  total: number;
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const cx = 100;
+  const cy = 100;
+  const r = 78;
+  const innerR = 46;
+  const gapDeg = data.length > 1 ? 5 : 0;
+
+  let currentAngle = -90;
+  const slices = data.map((item, idx) => {
+    const pct = total > 0 ? item.value / total : 0;
+    const rawSweep = pct * 360;
+    const rawStartAngle = currentAngle;
+    const rawEndAngle = rawStartAngle + rawSweep;
+
+    const sweep = Math.max(0, rawSweep - gapDeg);
+    const startAngle = rawStartAngle + gapDeg / 2;
+    const endAngle = startAngle + sweep;
+    const midAngle = startAngle + sweep / 2;
+    currentAngle += rawSweep;
+
+    const rad = (deg: number) => (deg * Math.PI) / 180;
+    const x1 = cx + r * Math.cos(rad(startAngle));
+    const y1 = cy + r * Math.sin(rad(startAngle));
+    const x2 = cx + r * Math.cos(rad(endAngle));
+    const y2 = cy + r * Math.sin(rad(endAngle));
+    const largeArc = sweep > 180 ? 1 : 0;
+
+    const d =
+      pct >= 0.999
+        ? `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`
+        : `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+
+    const ix1 = cx + innerR * Math.cos(rad(rawStartAngle));
+    const iy1 = cy + innerR * Math.sin(rad(rawStartAngle));
+    const ix2 = cx + innerR * Math.cos(rad(rawEndAngle));
+    const iy2 = cy + innerR * Math.sin(rad(rawEndAngle));
+    const innerLargeArc = rawSweep > 180 ? 1 : 0;
+    const innerD =
+      pct >= 0.999
+        ? `M ${cx} ${cy - innerR} A ${innerR} ${innerR} 0 1 1 ${cx - 0.01} ${cy - innerR} Z`
+        : `M ${cx} ${cy} L ${ix1} ${iy1} A ${innerR} ${innerR} 0 ${innerLargeArc} 1 ${ix2} ${iy2} Z`;
+
+    const baseOffset = data.length > 1 ? (pct < 0.4 ? 10 : 3) : 0;
+    const offsetDist = hoveredIdx === idx ? baseOffset + 5 : baseOffset;
+    const dx = offsetDist * Math.cos(rad(midAngle));
+    const dy = offsetDist * Math.sin(rad(midAngle));
+
+    const labelDist = r * 0.52;
+    const lx = cx + labelDist * Math.cos(rad(midAngle));
+    const ly = cy + labelDist * Math.sin(rad(midAngle));
+
+    return {
+      ...item,
+      idx,
+      pct: Math.round(pct * 100),
+      d,
+      innerD,
+      dx,
+      dy,
+      lx,
+      ly,
+      showLabel: pct >= 0.12,
+    };
+  });
+
+  return (
+    <svg viewBox="0 0 200 200" className="w-48 h-48 overflow-visible select-none">
+      <defs>
+        <filter id="wedge-shadow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#000000" floodOpacity="0.28" />
+        </filter>
+        <filter id="core-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="7" />
+        </filter>
+        <filter id="core-blend" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="9" />
+        </filter>
+        <clipPath id="inner-disc-clip">
+          <circle cx={cx} cy={cy} r={innerR} />
+        </clipPath>
+        {slices.map((s) => (
+          <radialGradient
+            key={`grad-${s.idx}`}
+            id={`frosted-slice-${s.idx}`}
+            cx={cx}
+            cy={cy}
+            r={r}
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor={s.color} stopOpacity="0.95" />
+            <stop offset="52%" stopColor={s.color} stopOpacity="0.72" />
+            <stop offset="82%" stopColor={s.color} stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.08" />
+          </radialGradient>
+        ))}
+      </defs>
+
+      {/* Smoothly blended inner disc with crisp outer edge */}
+      <g filter="url(#core-glow)" opacity="0.5">
+        {slices.map((s) => (
+          <path key={`cg-${s.idx}`} d={s.innerD} fill={s.color} />
+        ))}
+      </g>
+      <g clipPath="url(#inner-disc-clip)">
+        <g filter="url(#core-blend)">
+          {slices.map((s) => (
+            <path key={`ci-${s.idx}`} d={s.d} fill={s.color} />
+          ))}
+        </g>
+      </g>
+
+      {/* Exploded frosted outer wedges floating above the inner disc */}
+      {slices.map((s) => (
+        <g
+          key={s.name}
+          transform={`translate(${s.dx}, ${s.dy})`}
+          filter="url(#wedge-shadow)"
+          onMouseEnter={() => setHoveredIdx(s.idx)}
+          onMouseLeave={() => setHoveredIdx(null)}
+          className="cursor-pointer transition-transform duration-200"
+        >
+          <path
+            d={s.d}
+            fill={`url(#frosted-slice-${s.idx})`}
+            stroke="rgba(255,255,255,0.22)"
+            strokeWidth="0.9"
+          />
+          {s.showLabel && (
+            <text
+              x={s.lx}
+              y={s.ly}
+              textAnchor="middle"
+              dominantBaseline="central"
+              pointerEvents="none"
+              className="fill-[#111827] dark:fill-white text-[13px] font-bold tabular-nums"
+            >
+              {s.pct}%
+            </text>
+          )}
+        </g>
+      ))}
+    </svg>
   );
 }
 
