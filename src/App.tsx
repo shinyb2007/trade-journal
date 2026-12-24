@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Loader2 } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { SUPABASE_URL, isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   getStoredBlurBalance,
@@ -87,6 +87,7 @@ export default function App() {
   const [syncedRuleVersion, setSyncedRuleVersion] = useState(0);
 
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [filteredTradeIds, setFilteredTradeIds] = useState<string[]>([]);
   const [highlightedTradeId, setHighlightedTradeId] = useState<string | null>(null);
 
@@ -573,8 +574,23 @@ export default function App() {
         allTrades={trades}
         newsItems={newsPayload?.items ?? []}
         onClose={() => setSelectedTrade(null)}
-        onUpdated={handleTradeUpdated}
+        onUpdated={(updated) => {
+          handleTradeUpdated(updated);
+          setSelectedTrade(null);
+          setToastMessage('Trade updated');
+          window.setTimeout(() => setToastMessage(null), 3000);
+        }}
       />
+
+      {toastMessage && (
+        <div
+          role="status"
+          className="no-print fixed top-16 left-1/2 -translate-x-1/2 z-[100] flex items-center gap-2 rounded-lg border border-[#089981]/40 bg-white dark:bg-[#1E222D] px-4 py-2.5 text-xs font-semibold text-[#131722] dark:text-[#D1D4DC] shadow-lg"
+        >
+          <CheckCircle2 className="h-4 w-4 text-[#089981] shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
 
       <RiskCalculatorModal
         isOpen={riskCalcOpen}

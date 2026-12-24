@@ -114,7 +114,7 @@ export function TradesTable({
     ];
 
     const rows = filteredTrades.map((t) => [
-      t.visible_date || formatDate(t.created_at),
+      formatDate(t.visible_date || t.created_at),
       t.ticker ?? '',
       t.timeframe ?? '',
       t.direction ?? '',
@@ -426,7 +426,7 @@ export function TradesTable({
                     </td>
 
                     <td className="py-3.5 pl-3 pr-4 text-right text-[#787B86] tabular-nums whitespace-nowrap">
-                      {trade.visible_date || formatDate(trade.created_at)}
+                      {formatDate(trade.visible_date || trade.created_at)}
                     </td>
                   </tr>
                 );

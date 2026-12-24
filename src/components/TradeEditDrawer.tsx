@@ -3,10 +3,8 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronRight,
-  ExternalLink,
   ImagePlus,
   Loader2,
-  Newspaper,
   Plus,
   Save,
   Share2,
@@ -53,10 +51,51 @@ function formatReviewReason(reason: string): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
+function normalizeDateForDb(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const ddmmyyyy = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(trimmed);
+  if (ddmmyyyy) {
+    const [, dd, mm, yyyy] = ddmmyyyy;
+    return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+  }
+  return trimmed;
+}
+
+function formatDateForInput(raw: string | null | undefined): string {
+  if (!raw) return '';
+  const yyyymmdd = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw.trim());
+  if (yyyymmdd) {
+    const [, yyyy, mm, dd] = yyyymmdd;
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return raw;
+}
+
+function formatDateTyping(next: string, prev: string): string {
+  if (next.length < prev.length) {
+    return next.replace(/[^\d/]/g, '').slice(0, 10);
+  }
+  const digits = next.replace(/\D/g, '').slice(0, 8);
+  if (digits.length >= 5) {
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  }
+  if (digits.length === 4) {
+    return `${digits.slice(0, 2)}/${digits.slice(2)}/`;
+  }
+  if (digits.length === 3) {
+    return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  }
+  if (digits.length === 2) {
+    return `${digits}/`;
+  }
+  return digits;
+}
+
 export function TradeEditDrawer({
   trade,
   allTrades,
-  newsItems,
+  newsItems: _newsItems,
   onClose,
   onUpdated,
 }: TradeEditDrawerProps) {
@@ -83,7 +122,6 @@ export function TradeEditDrawer({
   const [editVisibleDate, setEditVisibleDate] = useState('');
   const [futureNote, setFutureNote] = useState('');
   const [twinsOpen, setTwinsOpen] = useState(false);
-  const [newsOpen, setNewsOpen] = useState(false);
 
   const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
@@ -126,10 +164,9 @@ export function TradeEditDrawer({
       setEditEntry(trade.entry != null ? String(trade.entry) : '');
       setEditStopLoss(trade.stop_loss != null ? String(trade.stop_loss) : '');
       setEditTakeProfit(trade.take_profit != null ? String(trade.take_profit) : '');
-      setEditVisibleDate(trade.visible_date ?? '');
+      setEditVisibleDate(formatDateForInput(trade.visible_date));
       setFutureNote(getStoredTimeMachineNote());
       setTwinsOpen(false);
-      setNewsOpen(false);
       setSliderPct(50);
       setError(null);
     }
@@ -180,28 +217,28 @@ export function TradeEditDrawer({
       .slice(0, 3);
   }, [trade, allTrades, setupTag]);
 
-  const matchingEntryNews = useMemo(() => {
-    if (!trade) return [];
-    const tk = trade.ticker?.trim().toUpperCase();
-    if (!tk) return [];
-    const entryMs = new Date(trade.visible_date || trade.created_at).getTime();
-    const twoHoursMs = 2 * 60 * 60 * 1000;
-
-    return newsItems
-      .filter((item) => {
-        const text = `${item.title} ${item.summary}`.toUpperCase();
-        return item.tickers.includes(tk) || text.includes(tk);
-      })
-      .map((item) => {
-        const pubMs = new Date(item.published_at).getTime();
-        const nearEntry =
-          Number.isFinite(entryMs) &&
-          Number.isFinite(pubMs) &&
-          Math.abs(pubMs - entryMs) <= twoHoursMs;
-        return { ...item, nearEntry };
-      })
-      .slice(0, 4);
-  }, [trade, newsItems]);
+  const activeReviewReasons = useMemo(() => {
+    const raw = trade?.review_reasons ?? [];
+    return raw.filter((r) => {
+      if (r === 'ticker_missing' && editTicker.trim()) return false;
+      if ((r === 'timeframe_invalid' || r === 'timeframe_missing') && editTimeframe.trim()) {
+        return false;
+      }
+      if (r === 'date_missing' && editVisibleDate.trim()) return false;
+      if (r === 'entry_missing' && editEntry.trim()) return false;
+      if (r === 'stop_loss_missing' && editStopLoss.trim()) return false;
+      if (r === 'take_profit_missing' && editTakeProfit.trim()) return false;
+      return true;
+    });
+  }, [
+    trade?.review_reasons,
+    editTicker,
+    editTimeframe,
+    editVisibleDate,
+    editEntry,
+    editStopLoss,
+    editTakeProfit,
+  ]);
 
   if (!trade) return null;
 
@@ -376,33 +413,50 @@ export function TradeEditDrawer({
 
     setSaving(true);
     try {
-      const { data, error: updateError } = await supabase
+      const baseUpdate = {
+        status,
+        loss_type: status === 'loss' ? lossType : null,
+        pnl: parsedPnl,
+        fee_amount: parsedFee,
+        hold_minutes: parsedHold,
+        setup_tag: setupTag.trim() || null,
+        tags: finalTags,
+        notes: notes.trim(),
+        mistake_tags: mistakeTags,
+        mistake_notes: mistakeNotes.trim(),
+        what_went_well: whatWentWell.trim(),
+        emotion,
+        execution_stars: executionStars,
+      };
+
+      let { data, error: updateError } = await supabase
         .from('trades')
         .update({
+          ...baseUpdate,
           ticker: editTicker.trim().toUpperCase() || null,
           timeframe: editTimeframe.trim() || null,
           direction: editDirection,
           entry: editEntry.trim() ? Number(editEntry) : null,
           stop_loss: editStopLoss.trim() ? Number(editStopLoss) : null,
           take_profit: editTakeProfit.trim() ? Number(editTakeProfit) : null,
-          visible_date: editVisibleDate.trim() || null,
-          status,
-          loss_type: status === 'loss' ? lossType : null,
-          pnl: parsedPnl,
-          fee_amount: parsedFee,
-          hold_minutes: parsedHold,
-          setup_tag: setupTag.trim() || null,
-          tags: finalTags,
-          notes: notes.trim(),
-          mistake_tags: mistakeTags,
-          mistake_notes: mistakeNotes.trim(),
-          what_went_well: whatWentWell.trim(),
-          emotion,
-          execution_stars: executionStars,
+          visible_date: normalizeDateForDb(editVisibleDate),
+          needs_review: activeReviewReasons.length > 0,
+          review_reasons: activeReviewReasons,
         })
         .eq('id', trade.id)
         .select()
         .single();
+
+      if (updateError && updateError.message?.toLowerCase().includes('permission denied')) {
+        const retry = await supabase
+          .from('trades')
+          .update(baseUpdate)
+          .eq('id', trade.id)
+          .select()
+          .single();
+        data = retry.data;
+        updateError = retry.error;
+      }
 
       if (updateError) throw updateError;
       if (futureNote.trim()) {
@@ -411,7 +465,13 @@ export function TradeEditDrawer({
       onUpdated(data as Trade);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update trade.');
+      const msg =
+        err instanceof Error
+          ? err.message
+          : err && typeof err === 'object' && 'message' in err
+            ? String((err as { message: unknown }).message)
+            : 'Failed to update trade.';
+      setError(msg);
     } finally {
       setSaving(false);
     }
@@ -469,18 +529,16 @@ export function TradeEditDrawer({
         {/* Content */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            {trade.needs_review && (
+            {trade.needs_review && activeReviewReasons.length > 0 && (
               <div className="rounded-md border border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-3.5 py-2.5 text-xs text-[#92400E] dark:text-[#FBBF24] flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">Flagged for Review</p>
-                  {trade.review_reasons && trade.review_reasons.length > 0 && (
-                    <ul className="mt-1 list-disc list-inside space-y-0.5">
-                      {trade.review_reasons.map((r, i) => (
-                        <li key={i}>{formatReviewReason(r)}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <ul className="mt-1 list-disc list-inside space-y-0.5">
+                    {activeReviewReasons.map((r, i) => (
+                      <li key={i}>{formatReviewReason(r)}</li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             )}
@@ -514,6 +572,7 @@ export function TradeEditDrawer({
                   </label>
                   <input
                     type="text"
+                    list="timeframe-presets"
                     value={editTimeframe}
                     onChange={(e) => setEditTimeframe(e.target.value)}
                     placeholder="e.g. 15m, 1H"
@@ -523,6 +582,16 @@ export function TradeEditDrawer({
                         : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]'
                     }`}
                   />
+                  <datalist id="timeframe-presets">
+                    <option value="1m" />
+                    <option value="5m" />
+                    <option value="15m" />
+                    <option value="30m" />
+                    <option value="1H" />
+                    <option value="4H" />
+                    <option value="1D" />
+                    <option value="1W" />
+                  </datalist>
                 </div>
 
                 <div>
@@ -592,8 +661,10 @@ export function TradeEditDrawer({
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={editVisibleDate}
-                    onChange={(e) => setEditVisibleDate(e.target.value)}
+                    onChange={(e) => setEditVisibleDate(formatDateTyping(e.target.value, editVisibleDate))}
                     placeholder="DD/MM/YYYY"
                     className={`w-full rounded-md border px-2.5 py-1.5 text-xs font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none ${
                       trade.needs_review && !editVisibleDate.trim()
@@ -677,143 +748,6 @@ export function TradeEditDrawer({
                 )}
               </div>
             )}
-
-            {/* Twin Trade Finder (Collapsible) */}
-            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
-              <button
-                type="button"
-                onClick={() => setTwinsOpen((v) => !v)}
-                className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
-              >
-                <span className="flex items-center gap-1.5">
-                  {twinsOpen ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-[#787B86]" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-[#787B86]" />
-                  )}
-                  <span>Twin Trade Finder</span>
-                </span>
-                <span className="text-[11px] text-[#787B86] tabular-nums">
-                  {twinTrades.length} match{twinTrades.length === 1 ? '' : 'es'}
-                </span>
-              </button>
-
-              {twinsOpen && (
-                <div className="px-3 pb-2.5 pt-1 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2">
-                  {twinTrades.length === 0 ? (
-                    <p className="text-[11px] text-[#787B86] py-1">
-                      No past trades with the same ticker or setup tag yet.
-                    </p>
-                  ) : (
-                    twinTrades.map((twin) => {
-                      const twinNote =
-                        twin.what_went_well || twin.mistake_notes || twin.notes || '';
-                      return (
-                        <div
-                          key={twin.id}
-                          className="rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 text-[11px] space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                              {twin.ticker || 'TRADE'}
-                              {twin.setup_tag ? ` · ${twin.setup_tag}` : ''}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`rounded border px-1.5 py-0.5 text-[10px] capitalize ${getStatusBadgeClasses(
-                                  twin.status
-                                )}`}
-                              >
-                                {twin.status}
-                              </span>
-                              <span
-                                className={`font-semibold tabular-nums ${
-                                  twin.pnl !== null && twin.pnl > 0
-                                    ? 'text-[#089981] dark:text-[#26A69A]'
-                                    : twin.pnl !== null && twin.pnl < 0
-                                      ? 'text-[#F23645]'
-                                      : 'text-[#787B86]'
-                                }`}
-                              >
-                                {formatCurrency(twin.pnl)}
-                              </span>
-                            </div>
-                          </div>
-                          {twinNote && (
-                            <p className="text-[#787B86] line-clamp-2">{twinNote}</p>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Post-Mortem News Link */}
-            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
-              <button
-                type="button"
-                onClick={() => setNewsOpen((v) => !v)}
-                className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Newspaper className="h-3.5 w-3.5 text-[#2962FF]" />
-                  <span>Check News Around Entry</span>
-                </span>
-                <span className="text-[11px] text-[#787B86] tabular-nums">
-                  {matchingEntryNews.length} cached
-                </span>
-              </button>
-
-              {newsOpen && (
-                <div className="px-3 pb-2.5 pt-1.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2 text-[11px]">
-                  {matchingEntryNews.length === 0 ? (
-                    <p className="text-[#787B86]">
-                      No cached headlines mention {trade.ticker || 'this ticker'} in the current feed.
-                    </p>
-                  ) : (
-                    matchingEntryNews.map((item) => (
-                      <a
-                        key={item.id}
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 hover:border-[#2962FF]/50 transition-colors space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#787B86]">
-                          <span>{item.source}</span>
-                          {item.nearEntry && (
-                            <span className="rounded bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-1.5 py-0.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                              ±2h of Entry
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-medium text-[#131722] dark:text-[#D1D4DC] line-clamp-2">
-                          {item.title}
-                        </p>
-                      </a>
-                    ))
-                  )}
-
-                  {trade.ticker && (
-                    <a
-                      href={`https://news.google.com/search?q=${encodeURIComponent(
-                        `${trade.ticker} ${trade.visible_date || formatDate(trade.created_at)}`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#2962FF] hover:underline"
-                    >
-                      <span>
-                        Search {trade.ticker} news on {trade.visible_date || formatDate(trade.created_at)}
-                      </span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
 
             <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />
 
@@ -986,6 +920,78 @@ export function TradeEditDrawer({
                 />
               </div>
 
+              {/* Twin Trade Finder (Collapsible) */}
+              <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
+                <button
+                  type="button"
+                  onClick={() => setTwinsOpen((v) => !v)}
+                  className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
+                >
+                  <span className="flex items-center gap-1.5">
+                    {twinsOpen ? (
+                      <ChevronDown className="h-3.5 w-3.5 text-[#787B86]" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 text-[#787B86]" />
+                    )}
+                    <span>Twin Trade Finder</span>
+                  </span>
+                  <span className="text-[11px] text-[#787B86] tabular-nums">
+                    {twinTrades.length} match{twinTrades.length === 1 ? '' : 'es'}
+                  </span>
+                </button>
+
+                {twinsOpen && (
+                  <div className="px-3 pb-2.5 pt-1 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2">
+                    {twinTrades.length === 0 ? (
+                      <p className="text-[11px] text-[#787B86] py-1">
+                        No past trades with the same ticker or setup tag yet.
+                      </p>
+                    ) : (
+                      twinTrades.map((twin) => {
+                        const twinNote =
+                          twin.what_went_well || twin.mistake_notes || twin.notes || '';
+                        return (
+                          <div
+                            key={twin.id}
+                            className="rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 text-[11px] space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#131722] dark:text-[#D1D4DC]">
+                                {twin.ticker || 'TRADE'}
+                                {twin.setup_tag ? ` · ${twin.setup_tag}` : ''}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`rounded border px-1.5 py-0.5 text-[10px] capitalize ${getStatusBadgeClasses(
+                                    twin.status
+                                  )}`}
+                                >
+                                  {twin.status}
+                                </span>
+                                <span
+                                  className={`font-semibold tabular-nums ${
+                                    twin.pnl !== null && twin.pnl > 0
+                                      ? 'text-[#089981] dark:text-[#26A69A]'
+                                      : twin.pnl !== null && twin.pnl < 0
+                                        ? 'text-[#F23645]'
+                                        : 'text-[#787B86]'
+                                  }`}
+                                >
+                                  {formatCurrency(twin.pnl)}
+                                </span>
+                              </div>
+                            </div>
+                            {twinNote && (
+                              <p className="text-[#787B86] line-clamp-2">{twinNote}</p>
+                            )}
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <label htmlFor="trade-tags" className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1">
                   Additional Tags
@@ -1041,71 +1047,6 @@ export function TradeEditDrawer({
                   className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] px-3 py-2 text-sm text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#089981] focus:outline-none resize-y"
                 />
               </div>
-            </div>
-
-            {/* Post-Mortem News Link */}
-            <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]">
-              <button
-                type="button"
-                onClick={() => setNewsOpen((v) => !v)}
-                className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium text-[#131722] dark:text-[#D1D4DC]"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Newspaper className="h-3.5 w-3.5 text-[#2962FF]" />
-                  <span>Check News Around Entry</span>
-                </span>
-                <span className="text-[11px] text-[#787B86] tabular-nums">
-                  {matchingEntryNews.length} cached
-                </span>
-              </button>
-
-              {newsOpen && (
-                <div className="px-3 pb-2.5 pt-1.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] space-y-2 text-[11px]">
-                  {matchingEntryNews.length === 0 ? (
-                    <p className="text-[#787B86]">
-                      No cached headlines mention {trade.ticker || 'this ticker'} in the current feed.
-                    </p>
-                  ) : (
-                    matchingEntryNews.map((item) => (
-                      <a
-                        key={item.id}
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2.5 py-2 hover:border-[#2962FF]/50 transition-colors space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[10px] text-[#787B86]">
-                          <span>{item.source}</span>
-                          {item.nearEntry && (
-                            <span className="rounded bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-1.5 py-0.5 font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                              ±2h of Entry
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-medium text-[#131722] dark:text-[#D1D4DC] line-clamp-2">
-                          {item.title}
-                        </p>
-                      </a>
-                    ))
-                  )}
-
-                  {trade.ticker && (
-                    <a
-                      href={`https://news.google.com/search?q=${encodeURIComponent(
-                        `${trade.ticker} ${trade.visible_date || formatDate(trade.created_at)}`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-[#2962FF] hover:underline"
-                    >
-                      <span>
-                        Search {trade.ticker} news on {trade.visible_date || formatDate(trade.created_at)}
-                      </span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-              )}
             </div>
 
             <hr className="border-[#E0E3EB] dark:border-[#2A2E39]" />

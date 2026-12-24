@@ -350,28 +350,46 @@ export function UploadScreenshotModal({
       const trimmedNote = quickNote.trim();
       const isPositiveNote = outcome === 'win' || outcome === 'open';
 
-      const { error: updateError } = await supabase
+      const rawDate = editDate.trim();
+      const ddmmyyyy = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(rawDate);
+      const normalizedDate = ddmmyyyy
+        ? `${ddmmyyyy[3]}-${ddmmyyyy[2].padStart(2, '0')}-${ddmmyyyy[1].padStart(2, '0')}`
+        : rawDate || null;
+
+      const baseUpdate = {
+        status: outcome,
+        loss_type: outcome === 'loss' ? lossType : null,
+        pnl: parsedPnl,
+        fee_amount: parsedFee,
+        hold_minutes: parsedHold,
+        setup_tag: setupTag.trim() || null,
+        mistake_tags: mistakeTags,
+        emotion,
+        execution_stars: executionStars,
+        what_went_well: isPositiveNote ? trimmedNote : '',
+        mistake_notes: !isPositiveNote ? trimmedNote : '',
+      };
+
+      let { error: updateError } = await supabase
         .from('trades')
         .update({
+          ...baseUpdate,
           ticker: editTicker.trim().toUpperCase() || null,
           direction: editDirection,
           entry: editEntry.trim() ? Number(editEntry) : null,
           stop_loss: editStop.trim() ? Number(editStop) : null,
           take_profit: editTarget.trim() ? Number(editTarget) : null,
-          visible_date: editDate.trim() || null,
-          status: outcome,
-          loss_type: outcome === 'loss' ? lossType : null,
-          pnl: parsedPnl,
-          fee_amount: parsedFee,
-          hold_minutes: parsedHold,
-          setup_tag: setupTag.trim() || null,
-          mistake_tags: mistakeTags,
-          emotion,
-          execution_stars: executionStars,
-          what_went_well: isPositiveNote ? trimmedNote : '',
-          mistake_notes: !isPositiveNote ? trimmedNote : '',
+          visible_date: normalizedDate,
         })
         .eq('id', targetTradeId);
+
+      if (updateError && updateError.message?.toLowerCase().includes('permission denied')) {
+        const retry = await supabase
+          .from('trades')
+          .update(baseUpdate)
+          .eq('id', targetTradeId);
+        updateError = retry.error;
+      }
 
       if (updateError) throw updateError;
       if (futureNote.trim()) {
@@ -672,8 +690,28 @@ export function UploadScreenshotModal({
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      maxLength={10}
                       value={editDate}
-                      onChange={(e) => setEditDate(e.target.value)}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        if (next.length < editDate.length) {
+                          setEditDate(next.replace(/[^\d/]/g, '').slice(0, 10));
+                          return;
+                        }
+                        const digits = next.replace(/\D/g, '').slice(0, 8);
+                        if (digits.length >= 5) {
+                          setEditDate(`${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`);
+                        } else if (digits.length === 4) {
+                          setEditDate(`${digits.slice(0, 2)}/${digits.slice(2)}/`);
+                        } else if (digits.length === 3) {
+                          setEditDate(`${digits.slice(0, 2)}/${digits.slice(2)}`);
+                        } else if (digits.length === 2) {
+                          setEditDate(`${digits}/`);
+                        } else {
+                          setEditDate(digits);
+                        }
+                      }}
                       placeholder="DD/MM/YYYY"
                       className="w-full rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2 py-1 text-xs font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none"
                     />

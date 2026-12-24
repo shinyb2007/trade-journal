@@ -32,7 +32,10 @@ export function formatPercent(value: number | null | undefined): string {
 
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
-  const d = new Date(value);
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const d = ymd
+    ? new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]))
+    : new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString('en-US', {
     month: 'short',
