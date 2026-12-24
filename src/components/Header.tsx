@@ -85,6 +85,9 @@ export function TopToolbar({
           wordmarkClassName="text-[14px] font-semibold tracking-[-0.01em] text-[#20232A] dark:text-[#E8EAF0]"
           iconBoxClassName="border-[#E5E7EB] dark:border-[#252932] bg-[#F3F4F6] dark:bg-[#14171D] text-[#20232A] dark:text-[#F1F2F4]"
         />
+        <span className="hidden sm:inline text-[11px] font-medium text-[#747B87] dark:text-[#858B96] -ml-1">
+          by Biswatrades
+        </span>
 
         <div className="h-4 w-px bg-[#E5E7EB] dark:bg-[#252932] shrink-0 hidden sm:block" />
 

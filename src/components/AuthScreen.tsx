@@ -367,6 +367,9 @@ export function AuthScreen() {
               Every position has a lesson. Document your decisions, understand your patterns, and
               build consistency one trade at a time.
             </p>
+            <p className="mt-8 text-[11px] font-medium tracking-[0.14em] uppercase text-[#555D69]">
+              Journal by Biswatrades
+            </p>
           </div>
         </div>
       </div>

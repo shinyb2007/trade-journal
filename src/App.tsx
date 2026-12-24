@@ -568,6 +568,10 @@ export default function App() {
             </>
           )}
         </main>
+
+        <footer className="no-print py-4 text-center text-[11px] font-medium tracking-wide text-[#787B86]/70">
+          Journal by Biswatrades
+        </footer>
       </div>
 
       <UploadScreenshotModal
