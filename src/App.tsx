@@ -477,6 +477,21 @@ export default function App() {
               error={newsError}
               onRefresh={(force) => void fetchNews(Boolean(force))}
             />
+          ) : activeNav === 'trades' ? (
+            <TradesTable
+              trades={trades}
+              feeMode={feeMode}
+              persona={persona}
+              blurBalance={blurBalance}
+              rOnlyMode={rOnlyMode}
+              highlightedTradeId={highlightedTradeId}
+              onFilteredIdsChange={setFilteredTradeIds}
+              loading={tradesLoading}
+              error={tradesError}
+              onSelectTrade={(trade) => setSelectedTrade(trade)}
+              onRefresh={() => void fetchTrades()}
+              onOpenUpload={() => setUploadOpen(true)}
+            />
           ) : (
             <>
               <GreetingBar
@@ -578,6 +593,12 @@ export default function App() {
           handleTradeUpdated(updated);
           setSelectedTrade(null);
           setToastMessage('Trade updated');
+          window.setTimeout(() => setToastMessage(null), 3000);
+        }}
+        onDeleted={(deletedId) => {
+          setTrades((prev) => prev.filter((t) => t.id !== deletedId));
+          setSelectedTrade(null);
+          setToastMessage('Trade deleted');
           window.setTimeout(() => setToastMessage(null), 3000);
         }}
       />

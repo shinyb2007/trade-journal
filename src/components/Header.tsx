@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   Calculator,
+  ListOrdered,
   LogOut,
   Monitor,
   Moon,
@@ -16,7 +17,7 @@ import {
 import type { ThemePreference } from '../lib/storage';
 import { BrandLogo } from './BrandLogo';
 
-export type NavSection = 'journal' | 'analytics' | 'news';
+export type NavSection = 'journal' | 'trades' | 'analytics' | 'news';
 
 interface TopToolbarProps {
   activeNav: NavSection;
@@ -32,6 +33,7 @@ interface TopToolbarProps {
 
 const NAV_LABELS: Record<NavSection, string> = {
   journal: 'Journal',
+  trades: 'Trades',
   analytics: 'Analytics',
   news: 'Market News',
 };
@@ -285,6 +287,7 @@ interface SidebarNavProps {
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof BookOpen }[] = [
   { id: 'journal', label: 'Journal', icon: BookOpen },
+  { id: 'trades', label: 'Trades', icon: ListOrdered },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'news', label: 'News', icon: Newspaper },
 ];
@@ -348,7 +351,7 @@ export function SidebarNav({
             >
               <span className="flex items-center gap-2.5">
                 <Search className="h-4 w-4 shrink-0" />
-                <span>Command Search</span>
+                <span>Quick Search</span>
               </span>
               <span className="text-[10px] font-mono opacity-70">⌘K</span>
             </button>

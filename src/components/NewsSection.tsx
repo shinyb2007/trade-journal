@@ -3,7 +3,6 @@ import {
   AlertCircle,
   Calendar,
   ExternalLink,
-  Newspaper,
   Plus,
   RefreshCw,
   VolumeX,
@@ -132,26 +131,6 @@ export function NewsSection({
     setMutedKeywords(next);
     setStoredMutedKeywords(next);
   }
-
-  const mood = newsPayload?.market_mood ?? 'neutral';
-  const moodBadge =
-    mood === 'risk_on'
-      ? {
-          label: 'Risk-On',
-          classes:
-            'bg-[#E6F5F2] text-[#089981] border-[#089981]/25 dark:bg-[#26A69A]/15 dark:text-[#26A69A]',
-        }
-      : mood === 'risk_off'
-        ? {
-            label: 'Risk-Off',
-            classes:
-              'bg-[#FDECEF] text-[#F23645] border-[#F23645]/25 dark:bg-[#F23645]/15',
-          }
-        : {
-            label: 'Neutral',
-            classes:
-              'bg-[#F0F3FA] text-[#787B86] border-[#E0E3EB] dark:bg-[#2A2E39] dark:text-[#9598A1]',
-          };
 
   const lastUpdated = newsPayload?.fetched_at
     ? new Date(newsPayload.fetched_at).toLocaleTimeString('en-US', {

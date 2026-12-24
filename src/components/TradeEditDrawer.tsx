@@ -9,10 +9,15 @@ import {
   Save,
   Share2,
   Star,
+  Trash2,
   X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { getStoredTimeMachineNote, setStoredTimeMachineNote } from '../lib/storage';
+import {
+  getStoredTimeMachineNote,
+  removeLocalChartImage,
+  setStoredTimeMachineNote,
+} from '../lib/storage';
 import {
   EMOTION_PRESETS,
   MISTAKE_PRESETS,
@@ -33,6 +38,7 @@ interface TradeEditDrawerProps {
   newsItems: NewsItem[];
   onClose: () => void;
   onUpdated: (updated: Trade) => void;
+  onDeleted?: (deletedId: string) => void;
 }
 
 const REVIEW_REASON_LABELS: Record<string, string> = {
@@ -98,6 +104,7 @@ export function TradeEditDrawer({
   newsItems: _newsItems,
   onClose,
   onUpdated,
+  onDeleted,
 }: TradeEditDrawerProps) {
   const [status, setStatus] = useState<TradeStatus>('unset');
   const [lossType, setLossType] = useState<'good_loss' | 'bad_loss' | null>(null);
@@ -128,6 +135,8 @@ export function TradeEditDrawer({
   const [sliderPct, setSliderPct] = useState(50);
 
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -169,6 +178,7 @@ export function TradeEditDrawer({
       setTwinsOpen(false);
       setSliderPct(50);
       setError(null);
+      setConfirmDelete(false);
     }
   }, [trade]);
 
@@ -474,6 +484,33 @@ export function TradeEditDrawer({
       setError(msg);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!trade) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const { error: deleteError } = await supabase
+        .from('trades')
+        .delete()
+        .eq('id', trade.id);
+      if (deleteError) throw deleteError;
+      removeLocalChartImage(trade.id);
+      onDeleted?.(trade.id);
+      onClose();
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : err && typeof err === 'object' && 'message' in err
+            ? String((err as { message: unknown }).message)
+            : 'Failed to delete trade.';
+      setError(msg);
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   }
 
@@ -1167,22 +1204,58 @@ export function TradeEditDrawer({
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] disabled:opacity-60 px-4 py-1.5 text-xs font-semibold text-white transition-colors"
-            >
-              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              Save Changes
-            </button>
+          <div className="px-5 py-3.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-between gap-2">
+            <div>
+              {confirmDelete ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={handleDelete}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#F23645] hover:bg-[#D92B3A] disabled:opacity-60 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                  >
+                    {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Confirm Delete</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-md px-2 py-1.5 text-xs font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[#787B86] hover:text-[#F23645] hover:bg-[#FDECEF] dark:hover:bg-[#F23645]/10 transition-colors"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || deleting}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] disabled:opacity-60 px-4 py-1.5 text-xs font-semibold text-white transition-colors"
+              >
+                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                Save Changes
+              </button>
+            </div>
           </div>
         </form>
       </aside>
