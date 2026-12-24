@@ -11,8 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import type { DailyLog, Trade } from '../types/trade';
-import { getEffectivePnl, getTradeDayKey, toLocalDayKey } from '../lib/analytics';
-import { getPersonaCopy } from '../lib/personas';
+import { getTradeDayKey, toLocalDayKey } from '../lib/analytics';
 import {
   getStoredCustomQuotes,
   getStoredDailyRule,
@@ -62,8 +61,8 @@ function getDayOfYearIndex(date: Date): number {
 
 export function GreetingBar({
   displayName,
-  persona,
-  feeMode,
+  persona: _persona,
+  feeMode: _feeMode,
   trades,
   dailyLogs,
   yesterdayNote,
@@ -73,24 +72,6 @@ export function GreetingBar({
 }: GreetingBarProps) {
   const now = new Date();
   const greeting = getTimeGreeting(now);
-  const personaCopy = getPersonaCopy(persona);
-
-  const todayKeyStr = toLocalDayKey(now);
-  const todayPnlSum = useMemo(() => {
-    const todays = trades.filter((t) => getTradeDayKey(t) === todayKeyStr);
-    const pnls = todays
-      .map((t) => getEffectivePnl(t, feeMode))
-      .filter((v): v is number => v !== null);
-    if (pnls.length === 0) return null;
-    return pnls.reduce((a, b) => a + b, 0);
-  }, [trades, todayKeyStr, feeMode]);
-
-  const personaSubline =
-    todayPnlSum === null || todayPnlSum === 0
-      ? personaCopy.greetingNeutralDay
-      : todayPnlSum > 0
-        ? personaCopy.greetingGreenDay
-        : personaCopy.greetingRedDay;
 
   const [customQuotes, setCustomQuotes] = useState<string[]>(() => getStoredCustomQuotes());
   const allQuotes = useMemo(
@@ -189,26 +170,21 @@ export function GreetingBar({
   const activeQuote = allQuotes[quoteIdx % allQuotes.length] ?? DEFAULT_TRADER_QUOTES[0];
 
   return (
-    <section className="bg-white dark:bg-[#161B22] border border-[#E0E3EB] dark:border-[#2A2E39] border-l-2 border-l-[#089981] rounded-lg px-4 py-3 space-y-2">
-      {/* Row 1: Greeting + Persona Sub-line + Rotating Quote + Streak Pill */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-          <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC] whitespace-nowrap">
+    <section className="bg-white dark:bg-[#161B22] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg px-4 py-3.5">
+      {/* Row 1: Greeting + Stacked Rotating Quote + Right Actions */}
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+        <div className="min-w-0 flex flex-col gap-1">
+          <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-[#131722] dark:text-[#F1F2F4] whitespace-nowrap">
             {greeting}
             {displayName ? `, ${displayName}` : ''}
           </h2>
 
-          <span className="hidden sm:inline text-xs text-[#787B86] whitespace-nowrap">
-            {personaSubline}
-          </span>
-
-          <span className="hidden xl:inline text-[#E0E3EB] dark:text-[#2A2E39]">|</span>
-
           {addingQuote ? (
-            <form onSubmit={handleAddQuote} className="flex items-center gap-1.5 flex-1 min-w-0">
+            <form onSubmit={handleAddQuote} className="flex items-center gap-1.5 min-w-0">
               <input
                 type="text"
                 autoFocus
+                maxLength={140}
                 value={newQuoteInput}
                 onChange={(e) => setNewQuoteInput(e.target.value)}
                 placeholder="Add personal reminder..."
@@ -234,28 +210,30 @@ export function GreetingBar({
               </button>
             </form>
           ) : (
-            <div className="flex items-center gap-1 min-w-0">
+            <div className="group flex items-center gap-1.5 min-w-0">
               <p className="text-xs italic text-[#787B86] truncate">
                 &ldquo;{activeQuote}&rdquo;
               </p>
-              <button
-                type="button"
-                onClick={cycleQuote}
-                title="Next quote"
-                aria-label="Next quote"
-                className="no-print shrink-0 rounded p-1 text-[#787B86] hover:text-[#089981] dark:hover:text-[#26A69A] transition-colors"
-              >
-                <RefreshCw className="h-3 w-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setAddingQuote(true)}
-                title="Add custom reminder"
-                aria-label="Add custom reminder"
-                className="no-print shrink-0 rounded p-1 text-[#787B86] hover:text-[#089981] dark:hover:text-[#26A69A] transition-colors"
-              >
-                <Plus className="h-3 w-3" />
-              </button>
+              <div className="no-print flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <button
+                  type="button"
+                  onClick={cycleQuote}
+                  title="Next quote"
+                  aria-label="Next quote"
+                  className="rounded p-1 text-[#787B86] hover:text-[#131722] dark:hover:text-white transition-colors"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddingQuote(true)}
+                  title="Add custom reminder"
+                  aria-label="Add custom reminder"
+                  className="rounded p-1 text-[#787B86] hover:text-[#131722] dark:hover:text-white transition-colors"
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -264,7 +242,7 @@ export function GreetingBar({
           <button
             type="button"
             onClick={onJumpToHallOfFame}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#089981] dark:text-[#26A69A] hover:underline"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#787B86] dark:text-zinc-300 hover:text-[#131722] dark:hover:text-white hover:bg-[#F0F3FA] dark:hover:bg-white/5 transition-colors"
           >
             <Award className="h-3.5 w-3.5" />
             <span>Reset to Your Best</span>
@@ -274,10 +252,10 @@ export function GreetingBar({
             type="button"
             onClick={onJumpToAnalytics}
             title="Jump to Analytics"
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-full border-0 px-3 py-1 text-xs font-medium tabular-nums transition-colors ${
               hasPositiveStreak
-                ? 'bg-[#E6F5F2] text-[#089981] border-[#089981]/25 dark:bg-[#26A69A]/15 dark:text-[#26A69A] dark:border-[#26A69A]/30'
-                : 'bg-white text-[#787B86] border-[#E0E3EB] dark:bg-[#1E222D] dark:border-[#2A2E39]'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                : 'bg-[#F0F3FA] dark:bg-white/5 text-[#787B86]'
             }`}
           >
             <Flame className="h-3.5 w-3.5" />
@@ -287,24 +265,24 @@ export function GreetingBar({
       </div>
 
       {/* Row 2: Pinned Daily Rule + Yesterday's Note */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+      <div className="border-t border-[#E0E3EB] dark:border-white/5 mt-3 pt-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-[#787B86] shrink-0">
-            <Pin className="h-3 w-3 text-[#089981] dark:text-[#26A69A]" />
-            Daily Rule:
-          </span>
-
           {editingRule ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSaveRule();
               }}
-              className="flex items-center gap-1.5 flex-1 min-w-0"
+              className="flex items-center gap-2 flex-1 min-w-0"
             >
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 shrink-0">
+                <Pin className="h-3 w-3 text-zinc-500" />
+                Daily Rule:
+              </span>
               <input
                 type="text"
                 autoFocus
+                maxLength={160}
                 value={ruleDraft}
                 onChange={(e) => setRuleDraft(e.target.value)}
                 onBlur={handleSaveRule}
@@ -326,8 +304,12 @@ export function GreetingBar({
                 setRuleDraft(dailyRule);
                 setEditingRule(true);
               }}
-              className="group inline-flex items-center gap-1.5 text-left min-w-0 rounded px-1.5 py-0.5 hover:bg-white/60 dark:hover:bg-[#1E222D]/60 transition-colors"
+              className="group w-full flex items-center gap-2 text-left min-w-0 rounded-md px-2 py-1 -mx-2 hover:bg-[#F0F3FA]/70 dark:hover:bg-white/[0.03] transition-colors"
             >
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 shrink-0">
+                <Pin className="h-3 w-3 text-zinc-500" />
+                Daily Rule:
+              </span>
               <span
                 className={`truncate ${
                   dailyRule
@@ -337,7 +319,7 @@ export function GreetingBar({
               >
                 {dailyRule || `Click to pin a daily rule (e.g. "${DEFAULT_RULE_PLACEHOLDER}")`}
               </span>
-              <Pencil className="h-3 w-3 text-[#787B86] opacity-0 group-hover:opacity-100 shrink-0 transition-opacity" />
+              <Pencil className="h-3 w-3 text-[#787B86] opacity-0 group-hover:opacity-100 shrink-0 transition-opacity ml-auto" />
             </button>
           )}
         </div>

@@ -592,6 +592,7 @@ export function TradeEditDrawer({
                   </label>
                   <input
                     type="text"
+                    maxLength={20}
                     value={editTicker}
                     onChange={(e) => setEditTicker(e.target.value.toUpperCase())}
                     placeholder="e.g. BTCUSDT"
@@ -610,6 +611,7 @@ export function TradeEditDrawer({
                   <input
                     type="text"
                     list="timeframe-presets"
+                    maxLength={12}
                     value={editTimeframe}
                     onChange={(e) => setEditTimeframe(e.target.value)}
                     placeholder="e.g. 15m, 1H"
