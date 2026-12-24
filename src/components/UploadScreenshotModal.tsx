@@ -5,10 +5,10 @@ import {
   ArrowUpRight,
   CheckCircle2,
   FileImage,
+  ImagePlus,
   Loader2,
+  RefreshCw,
   Star,
-  Upload,
-  UploadCloud,
   X,
 } from 'lucide-react';
 import { computeFileSha256, downscaleImageToBase64, isAcceptedImageFile } from '../lib/image';
@@ -19,14 +19,12 @@ import {
   setStoredTimeMachineNote,
   type PersonaId,
 } from '../lib/storage';
-import { getPersonaCopy } from '../lib/personas';
 import { SUPABASE_URL, isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   EMOTION_PRESETS,
   MISTAKE_PRESETS,
   SETUP_TAG_PRESETS,
   formatPercent,
-  formatPrice,
   formatRatio,
   normalizeAnalyzeResponse,
 } from '../lib/format';
@@ -53,7 +51,7 @@ const PRE_SAVE_OUTCOMES: { value: Exclude<TradeStatus, 'unset'>; label: string }
 export function UploadScreenshotModal({
   isOpen,
   accessToken,
-  persona,
+  persona: _persona,
   todayBias,
   recentTrades,
   onClose,
@@ -92,12 +90,18 @@ export function UploadScreenshotModal({
   const [executionStars, setExecutionStars] = useState<number | null>(null);
   const [quickNote, setQuickNote] = useState('');
   const [futureNote, setFutureNote] = useState('');
+
+  // Editable AI-extracted fields
+  const [editTicker, setEditTicker] = useState('');
+  const [editDirection, setEditDirection] = useState<'long' | 'short'>('long');
+  const [editEntry, setEditEntry] = useState('');
+  const [editStop, setEditStop] = useState('');
+  const [editTarget, setEditTarget] = useState('');
+  const [editDate, setEditDate] = useState('');
   const [existingTimeMachineNote, setExistingTimeMachineNote] = useState(() =>
     getStoredTimeMachineNote()
   );
   const [tiltCountdown, setTiltCountdown] = useState(0);
-
-  const personaCopy = getPersonaCopy(persona);
 
   const resetState = useCallback(() => {
     setIsDragging(false);
@@ -349,6 +353,12 @@ export function UploadScreenshotModal({
       const { error: updateError } = await supabase
         .from('trades')
         .update({
+          ticker: editTicker.trim().toUpperCase() || null,
+          direction: editDirection,
+          entry: editEntry.trim() ? Number(editEntry) : null,
+          stop_loss: editStop.trim() ? Number(editStop) : null,
+          take_profit: editTarget.trim() ? Number(editTarget) : null,
+          visible_date: editDate.trim() || null,
           status: outcome,
           loss_type: outcome === 'loss' ? lossType : null,
           pnl: parsedPnl,
@@ -379,147 +389,181 @@ export function UploadScreenshotModal({
     }
   }
 
+  useEffect(() => {
+    if (!result?.extracted) return;
+    const ex = result.extracted;
+    setEditTicker(ex.ticker ?? '');
+    setEditDirection(ex.direction?.toLowerCase() === 'short' ? 'short' : 'long');
+    setEditEntry(ex.entry != null ? String(ex.entry) : '');
+    setEditStop(ex.stop_loss != null ? String(ex.stop_loss) : '');
+    setEditTarget(ex.take_profit != null ? String(ex.take_profit) : '');
+    setEditDate(ex.visible_date ?? '');
+  }, [result]);
+
   if (!isOpen) return null;
 
   const extracted = result?.extracted;
-  const isLong = extracted?.direction?.toLowerCase() === 'long';
-  const isShort = extracted?.direction?.toLowerCase() === 'short';
   const isClosedOutcome = outcome !== 'open';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#131722]/50 dark:bg-black/60">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#131722]/50 dark:bg-black/65">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-modal-title"
-        className="w-full max-w-2xl max-h-[92vh] flex flex-col bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg overflow-hidden"
+        className="w-full sm:max-w-[720px] max-h-[92vh] flex flex-col bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-t-xl sm:rounded-[10px] overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between">
-          <div>
-            <h2 id="upload-modal-title" className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-              {result ? 'Review & Tag Trade' : 'Log Trade Screenshot'}
-            </h2>
-            <p className="text-xs text-[#787B86] mt-0.5">
-              {result
-                ? 'Confirm extracted levels and tag your execution before saving.'
-                : 'SHA-256 hash & 1024px downscale before extraction'}
-            </p>
+        <div className="px-4 py-4 sm:px-6 sm:py-5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="h-9 w-9 rounded-[8px] border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex items-center justify-center shrink-0 mt-0.5">
+              <ImagePlus className="h-[18px] w-[18px] text-[#787B86]" strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2
+                id="upload-modal-title"
+                className="text-[18px] sm:text-[19px] font-semibold leading-tight text-[#131722] dark:text-[#D1D4DC]"
+              >
+                {result ? 'Review & Tag Trade' : 'Import trade screenshot'}
+              </h2>
+              <p className="text-[13px] text-[#787B86] mt-1">
+                {result
+                  ? 'Confirm extracted levels and tag your execution before saving.'
+                  : 'Upload a chart to extract trade details with AI.'}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1.5 text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
+            aria-label="Close modal"
+            className="rounded-md p-2 min-h-[36px] min-w-[36px] flex items-center justify-center text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] transition-colors"
           >
-            <X className="h-4 w-4" />
+            <X className="h-[18px] w-[18px]" strokeWidth={1.5} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto space-y-4">
-          {/* Step 1: Upload Dropzone (hidden once extracted to keep Review & Tag clean) */}
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
+          {/* Step 1: Upload Dropzone / Preview */}
           {!result && (
             <>
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleFile(file);
+                  e.target.value = '';
                 }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                onClick={() => {
-                  if (!analyzing) fileInputRef.current?.click();
-                }}
-                className={`rounded-lg border border-dashed p-5 text-center transition-colors ${
-                  analyzing ? 'cursor-wait' : 'cursor-pointer'
-                } ${
-                  isDragging
-                    ? 'border-[#2962FF] bg-[#E3ECFF]/50 dark:bg-[#2962FF]/15'
-                    : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F0F3FA]/70 dark:bg-[#131722]/70 hover:border-[#2962FF]/60 hover:bg-[#F8F9FD] dark:hover:bg-[#131722]'
-                }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void handleFile(file);
-                    e.target.value = '';
-                  }}
-                />
+              />
 
-                {processingFile ? (
-                  <div className="flex flex-col items-center gap-2 py-5">
-                    <Loader2 className="h-6 w-6 text-[#2962FF] animate-spin" />
-                    <p className="text-xs font-medium text-[#131722] dark:text-[#D1D4DC]">
-                      Computing SHA-256 &amp; downscaling...
-                    </p>
-                  </div>
-                ) : previewUrl ? (
-                  <div className="space-y-3">
+              {processingFile ? (
+                <div className="rounded-[8px] border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] flex flex-col items-center justify-center gap-2.5 py-14 px-4">
+                  <Loader2 className="h-5 w-5 text-[#2962FF] animate-spin" strokeWidth={1.5} />
+                  <p className="text-[13px] font-medium text-[#131722] dark:text-[#D1D4DC]">
+                    Preparing screenshot…
+                  </p>
+                </div>
+              ) : previewUrl ? (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (!analyzing) setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  className={`rounded-xl border overflow-hidden bg-[#F8F9FD] dark:bg-[#0F131A] transition-colors ${
+                    isDragging
+                      ? 'border-[#2962FF]'
+                      : 'border-[#E0E3EB] dark:border-white/10'
+                  }`}
+                >
+                  <div className="relative flex items-center justify-center bg-[#0B0E14]">
                     <img
                       src={previewUrl}
                       alt="Chart preview"
-                      className={`mx-auto max-h-56 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] object-contain bg-white dark:bg-[#131722] transition-opacity ${
-                        analyzing ? 'opacity-70' : 'opacity-100'
-                      }`}
+                      className="block max-w-full max-h-[420px] w-auto h-auto object-contain"
                     />
 
-                    {analyzing ? (
-                      <div className="mx-auto max-w-xs space-y-2">
-                        <div className="h-1.5 w-full rounded-full bg-[#E0E3EB] dark:bg-[#2A2E39] overflow-hidden">
-                          <div className="h-full w-1/3 rounded-full bg-[#2962FF] animate-scan-progress" />
+                    {analyzing && (
+                      <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center">
+                        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-[#2962FF]/30 overflow-hidden">
+                          <div className="h-full w-1/3 bg-[#2962FF] animate-scan-progress" />
                         </div>
-                        <p className="text-xs font-medium text-[#2962FF]">
-                          {personaCopy.analyzingLine}
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[#787B86]">
-                        <span className="inline-flex items-center gap-1.5 text-[#131722] dark:text-[#D1D4DC] font-medium">
-                          <FileImage className="h-3.5 w-3.5 text-[#089981] dark:text-[#26A69A]" />
-                          {fileName}
-                        </span>
-                        {dimensions && (
-                          <span className="tabular-nums">
-                            {dimensions.original} → {dimensions.scaled}
-                          </span>
-                        )}
-                        <span className="text-[#2962FF] hover:underline font-medium">
-                          Click or drop to replace
-                        </span>
+                        <div className="relative z-10 inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#101217]/90 px-3.5 py-1.5 text-[12.5px] font-medium text-[#F1F2F4]">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2962FF]" strokeWidth={1.5} />
+                          <span>Analyzing chart levels...</span>
+                        </div>
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="flex flex-col items-center gap-2 py-5">
-                    <div className="h-10 w-10 rounded-md bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-center text-[#2962FF]">
-                      <UploadCloud className="h-5 w-5" />
+
+                  {/* Integrated File Metadata Bar */}
+                  <div className="px-3.5 py-2.5 border-t border-[#E0E3EB] dark:border-white/10 bg-[#F0F3FA]/70 dark:bg-[#14171D] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileImage
+                        className="h-4 w-4 text-[#787B86] shrink-0"
+                        strokeWidth={1.5}
+                      />
+                      <span className="text-[13px] font-medium text-[#131722] dark:text-[#D1D4DC] truncate">
+                        {fileName}
+                      </span>
+                      {dimensions && (
+                        <span className="text-[12px] text-[#787B86] tabular-nums shrink-0">
+                          {dimensions.original}
+                        </span>
+                      )}
                     </div>
-                    <p className="text-xs font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                      Drop chart screenshot or click to browse
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="hidden sm:inline text-[11px] text-[#787B86]">
+                        ⌘V / Ctrl+V to paste
+                      </span>
+                      <button
+                        type="button"
+                        disabled={analyzing}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        <span>Replace</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`rounded-[8px] border border-dashed py-14 px-6 text-center cursor-pointer transition-colors ${
+                    isDragging
+                      ? 'border-[#2962FF] bg-[#E3ECFF]/40 dark:bg-[#2962FF]/10'
+                      : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] hover:border-[#2962FF]/50'
+                  }`}
+                >
+                  <div className="flex flex-col items-center gap-2">
+                    <ImagePlus
+                      className="h-7 w-7 text-[#787B86] mb-1"
+                      strokeWidth={1.5}
+                    />
+                    <p className="text-[14px] font-medium text-[#131722] dark:text-[#D1D4DC]">
+                      Drop your chart screenshot here
                     </p>
-                    <p className="text-xs text-[#787B86]">
-                      JPG, PNG, WebP · Press{' '}
+                    <p className="text-[13px] text-[#787B86]">or browse files</p>
+                    <p className="text-[12px] text-[#787B86]/80 mt-2">
+                      JPG, PNG, or WebP · Paste with{' '}
                       <kbd className="rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-1.5 py-0.5 text-[11px] font-mono text-[#131722] dark:text-[#D1D4DC]">
                         Ctrl+V
-                      </kbd>{' '}
-                      to paste
+                      </kbd>
                     </p>
                   </div>
-                )}
-              </div>
-
-              {imageHash && (
-                <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3 py-2 flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86] shrink-0">
-                    SHA-256
-                  </span>
-                  <code className="text-xs font-mono text-[#131722] dark:text-[#D1D4DC] truncate">
-                    {imageHash}
-                  </code>
                 </div>
               )}
             </>
@@ -533,29 +577,38 @@ export function UploadScreenshotModal({
                 <div className="bg-[#F8F9FD] dark:bg-[#131722] border-b border-[#E0E3EB] dark:border-[#2A2E39] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-[#089981] dark:text-[#26A69A] shrink-0" />
-                    <span className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-                      {extracted.ticker || 'UNKNOWN'}
-                    </span>
+                    <input
+                      type="text"
+                      value={editTicker}
+                      onChange={(e) => setEditTicker(e.target.value.toUpperCase())}
+                      placeholder="TICKER"
+                      aria-label="Ticker"
+                      className="w-28 rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] px-2 py-0.5 text-sm font-semibold text-[#131722] dark:text-[#D1D4DC] placeholder:text-[#787B86]/60 focus:border-[#2962FF] focus:outline-none"
+                    />
                     {extracted.timeframe && (
                       <span className="rounded bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] px-1.5 py-0.5 text-[11px] font-medium text-[#787B86]">
                         {extracted.timeframe}
                       </span>
                     )}
-                    {extracted.direction && (
-                      <span
-                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                          isLong
-                            ? 'bg-[#E6F5F2] text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
-                            : isShort
-                              ? 'bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15 dark:text-[#F23645]'
-                              : 'bg-[#F0F3FA] text-[#787B86] dark:bg-[#2A2E39] dark:text-[#9598A1]'
-                        }`}
-                      >
-                        {isLong && <ArrowUpRight className="h-3 w-3" />}
-                        {isShort && <ArrowDownRight className="h-3 w-3" />}
-                        {extracted.direction}
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditDirection((prev) => (prev === 'long' ? 'short' : 'long'))
+                      }
+                      title="Click to toggle Long / Short"
+                      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold uppercase transition-colors ${
+                        editDirection === 'long'
+                          ? 'bg-[#E6F5F2] text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                          : 'bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15 dark:text-[#F23645]'
+                      }`}
+                    >
+                      {editDirection === 'long' ? (
+                        <ArrowUpRight className="h-3 w-3" />
+                      ) : (
+                        <ArrowDownRight className="h-3 w-3" />
+                      )}
+                      {editDirection}
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -571,17 +624,60 @@ export function UploadScreenshotModal({
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#1E222D] p-3 grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">
-                  <StripMetric label="Entry" value={formatPrice(extracted.entry)} />
-                  <StripMetric label="Stop" value={formatPrice(extracted.stop_loss)} tone="red" />
-                  <StripMetric
-                    label="Target"
-                    value={formatPrice(extracted.take_profit)}
-                    tone="teal"
-                  />
+                <div className="bg-white dark:bg-[#1E222D] p-3 grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                      Entry
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={editEntry}
+                      onChange={(e) => setEditEntry(e.target.value)}
+                      placeholder="—"
+                      className="w-full rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2 py-1 text-xs font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                      Stop
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={editStop}
+                      onChange={(e) => setEditStop(e.target.value)}
+                      placeholder="—"
+                      className="w-full rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2 py-1 text-xs font-semibold tabular-nums text-[#F23645] focus:border-[#2962FF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                      Target
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      value={editTarget}
+                      onChange={(e) => setEditTarget(e.target.value)}
+                      placeholder="—"
+                      className="w-full rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2 py-1 text-xs font-semibold tabular-nums text-[#089981] dark:text-[#26A69A] focus:border-[#2962FF] focus:outline-none"
+                    />
+                  </div>
                   <StripMetric label="R:R" value={formatRatio(extracted.risk_reward)} />
                   <StripMetric label="Move %" value={formatPercent(extracted.move_pct)} />
-                  <StripMetric label="Date" value={extracted.visible_date ?? '—'} />
+                  <div>
+                    <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                      Date
+                    </label>
+                    <input
+                      type="text"
+                      value={editDate}
+                      onChange={(e) => setEditDate(e.target.value)}
+                      placeholder="DD/MM/YYYY"
+                      className="w-full rounded border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2 py-1 text-xs font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -992,8 +1088,9 @@ export function UploadScreenshotModal({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={analyzing}
                   onClick={onClose}
-                  className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39] px-4 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
+                  className="h-[40px] rounded-[8px] border border-[#E0E3EB] dark:border-white/10 bg-transparent hover:bg-[#F0F3FA] dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed px-[16px] text-[14px] font-medium text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC] transition-colors"
                 >
                   Cancel
                 </button>
@@ -1001,18 +1098,15 @@ export function UploadScreenshotModal({
                   type="button"
                   disabled={!imageBase64 || processingFile || analyzing}
                   onClick={handleAnalyze}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#2962FF] hover:bg-[#1E53E5] disabled:opacity-50 disabled:cursor-not-allowed px-4 py-1.5 text-xs font-semibold text-white transition-colors"
+                  className="inline-flex h-[40px] items-center justify-center gap-2 rounded-[8px] bg-[#2962FF]/90 hover:bg-[#2962FF] active:bg-[#1E53E5] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed px-[18px] text-[14px] font-medium text-white transition-colors"
                 >
                   {analyzing ? (
                     <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Analyzing...
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                      <span>Extracting…</span>
                     </>
                   ) : (
-                    <>
-                      <Upload className="h-3.5 w-3.5" />
-                      Analyze Screenshot
-                    </>
+                    <span>Extract trade</span>
                   )}
                 </button>
               </div>

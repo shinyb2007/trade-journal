@@ -640,21 +640,26 @@ export function ManualTradeModal({
                   <img
                     src={chartPreviewUrl}
                     alt="Trade chart preview"
-                    className="w-full h-32 object-cover"
+                    className="w-full h-48 object-cover"
                   />
                   <button
                     type="button"
                     onClick={() => setChartPreviewUrl(null)}
-                    className="absolute top-2 right-2 rounded-md bg-black/70 hover:bg-black text-white p-1.5 transition-colors"
+                    className="absolute top-2.5 right-2.5 rounded-md bg-black/70 hover:bg-black text-white p-1.5 transition-colors"
                     title="Remove chart"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               ) : (
-                <label className="flex items-center justify-center gap-2 rounded-md border border-dashed border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] hover:bg-[#F0F3FA] dark:hover:bg-[#1E222D] py-3 px-4 text-xs text-[#787B86] cursor-pointer transition-colors">
-                  <ImagePlus className="h-4 w-4" />
-                  <span>Attach chart image (saved locally)</span>
+                <label className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] hover:bg-[#F0F3FA] dark:hover:bg-[#1E222D] py-8 px-4 text-xs text-[#787B86] cursor-pointer transition-colors">
+                  <ImagePlus className="h-6 w-6 text-[#787B86]" strokeWidth={1.5} />
+                  <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+                    Attach chart image
+                  </span>
+                  <span className="text-[11px] text-[#787B86]">
+                    PNG, JPG, or WebP · Saved locally
+                  </span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"

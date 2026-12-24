@@ -37,6 +37,22 @@ interface TradeEditDrawerProps {
   onUpdated: (updated: Trade) => void;
 }
 
+const REVIEW_REASON_LABELS: Record<string, string> = {
+  ticker_missing: 'Ticker symbol is missing',
+  timeframe_invalid: 'Timeframe could not be detected',
+  timeframe_missing: 'Timeframe is missing',
+  date_missing: 'Trade date is missing',
+  entry_missing: 'Entry price is missing',
+  stop_loss_missing: 'Stop loss is missing',
+  take_profit_missing: 'Take profit is missing',
+};
+
+function formatReviewReason(reason: string): string {
+  if (REVIEW_REASON_LABELS[reason]) return REVIEW_REASON_LABELS[reason];
+  const cleaned = reason.replace(/_/g, ' ').trim();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 export function TradeEditDrawer({
   trade,
   allTrades,
@@ -58,6 +74,13 @@ export function TradeEditDrawer({
   const [whatWentWell, setWhatWentWell] = useState('');
   const [emotion, setEmotion] = useState<string | null>(null);
   const [executionStars, setExecutionStars] = useState<number | null>(null);
+  const [editTicker, setEditTicker] = useState('');
+  const [editTimeframe, setEditTimeframe] = useState('');
+  const [editDirection, setEditDirection] = useState<'long' | 'short'>('long');
+  const [editEntry, setEditEntry] = useState('');
+  const [editStopLoss, setEditStopLoss] = useState('');
+  const [editTakeProfit, setEditTakeProfit] = useState('');
+  const [editVisibleDate, setEditVisibleDate] = useState('');
   const [futureNote, setFutureNote] = useState('');
   const [twinsOpen, setTwinsOpen] = useState(false);
   const [newsOpen, setNewsOpen] = useState(false);
@@ -97,6 +120,13 @@ export function TradeEditDrawer({
       setWhatWentWell(trade.what_went_well ?? '');
       setEmotion(trade.emotion ?? null);
       setExecutionStars(trade.execution_stars ?? null);
+      setEditTicker(trade.ticker ?? '');
+      setEditTimeframe(trade.timeframe ?? '');
+      setEditDirection(trade.direction?.toLowerCase() === 'short' ? 'short' : 'long');
+      setEditEntry(trade.entry != null ? String(trade.entry) : '');
+      setEditStopLoss(trade.stop_loss != null ? String(trade.stop_loss) : '');
+      setEditTakeProfit(trade.take_profit != null ? String(trade.take_profit) : '');
+      setEditVisibleDate(trade.visible_date ?? '');
       setFutureNote(getStoredTimeMachineNote());
       setTwinsOpen(false);
       setNewsOpen(false);
@@ -349,6 +379,13 @@ export function TradeEditDrawer({
       const { data, error: updateError } = await supabase
         .from('trades')
         .update({
+          ticker: editTicker.trim().toUpperCase() || null,
+          timeframe: editTimeframe.trim() || null,
+          direction: editDirection,
+          entry: editEntry.trim() ? Number(editEntry) : null,
+          stop_loss: editStopLoss.trim() ? Number(editStopLoss) : null,
+          take_profit: editTakeProfit.trim() ? Number(editTakeProfit) : null,
+          visible_date: editVisibleDate.trim() || null,
           status,
           loss_type: status === 'loss' ? lossType : null,
           pnl: parsedPnl,
@@ -440,7 +477,7 @@ export function TradeEditDrawer({
                   {trade.review_reasons && trade.review_reasons.length > 0 && (
                     <ul className="mt-1 list-disc list-inside space-y-0.5">
                       {trade.review_reasons.map((r, i) => (
-                        <li key={i}>{r}</li>
+                        <li key={i}>{formatReviewReason(r)}</li>
                       ))}
                     </ul>
                   )}
@@ -448,23 +485,126 @@ export function TradeEditDrawer({
               </div>
             )}
 
-            {/* Read-only extracted setup snapshot */}
+            {/* Editable extracted setup details */}
             <div>
               <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#787B86] mb-2">
-                Extracted Levels
+                Trade Levels &amp; Info
               </h3>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                <InfoCell label="Direction" value={trade.direction ?? '—'} capitalize />
-                <InfoCell label="Entry" value={formatPrice(trade.entry)} />
-                <InfoCell label="Stop Loss" value={formatPrice(trade.stop_loss)} />
-                <InfoCell label="Take Profit" value={formatPrice(trade.take_profit)} />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Ticker
+                  </label>
+                  <input
+                    type="text"
+                    value={editTicker}
+                    onChange={(e) => setEditTicker(e.target.value.toUpperCase())}
+                    placeholder="e.g. BTCUSDT"
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-xs font-semibold text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none ${
+                      trade.needs_review && !editTicker.trim()
+                        ? 'border-[#F59E0B]/70 bg-[#FEF3C7]/20 dark:bg-[#F59E0B]/10'
+                        : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Timeframe
+                  </label>
+                  <input
+                    type="text"
+                    value={editTimeframe}
+                    onChange={(e) => setEditTimeframe(e.target.value)}
+                    placeholder="e.g. 15m, 1H"
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-xs font-semibold text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none ${
+                      trade.needs_review && !editTimeframe.trim()
+                        ? 'border-[#F59E0B]/70 bg-[#FEF3C7]/20 dark:bg-[#F59E0B]/10'
+                        : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Direction
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditDirection((prev) => (prev === 'long' ? 'short' : 'long'))
+                    }
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-xs font-semibold uppercase text-left transition-colors ${
+                      editDirection === 'long'
+                        ? 'border-[#089981]/40 bg-[#E6F5F2] text-[#089981] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
+                        : 'border-[#F23645]/40 bg-[#FDECEF] text-[#F23645] dark:bg-[#F23645]/15 dark:text-[#F23645]'
+                    }`}
+                  >
+                    {editDirection}
+                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Entry
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={editEntry}
+                    onChange={(e) => setEditEntry(e.target.value)}
+                    placeholder="—"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2.5 py-1.5 text-xs font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Stop Loss
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={editStopLoss}
+                    onChange={(e) => setEditStopLoss(e.target.value)}
+                    placeholder="—"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2.5 py-1.5 text-xs font-semibold tabular-nums text-[#F23645] focus:border-[#2962FF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Take Profit
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={editTakeProfit}
+                    onChange={(e) => setEditTakeProfit(e.target.value)}
+                    placeholder="—"
+                    className="w-full rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2.5 py-1.5 text-xs font-semibold tabular-nums text-[#089981] dark:text-[#26A69A] focus:border-[#2962FF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-medium uppercase tracking-wider text-[#787B86] mb-1">
+                    Visible Date
+                  </label>
+                  <input
+                    type="text"
+                    value={editVisibleDate}
+                    onChange={(e) => setEditVisibleDate(e.target.value)}
+                    placeholder="DD/MM/YYYY"
+                    className={`w-full rounded-md border px-2.5 py-1.5 text-xs font-semibold tabular-nums text-[#131722] dark:text-[#D1D4DC] focus:border-[#2962FF] focus:outline-none ${
+                      trade.needs_review && !editVisibleDate.trim()
+                        ? 'border-[#F59E0B]/70 bg-[#FEF3C7]/20 dark:bg-[#F59E0B]/10'
+                        : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722]'
+                    }`}
+                  />
+                </div>
+
                 <InfoCell label="R:R" value={formatRatio(trade.risk_reward)} />
                 <InfoCell label="Move %" value={formatPercent(trade.move_pct)} />
-                <InfoCell
-                  label="Visible Date"
-                  value={trade.visible_date || formatDate(trade.created_at)}
-                />
-                <InfoCell label="Logged" value={formatDate(trade.created_at)} />
               </div>
             </div>
 
