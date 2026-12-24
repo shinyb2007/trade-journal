@@ -329,24 +329,14 @@ Deno.serve(async (req) => {
 
     const supabaseAdmin = createClient(supabaseUrl, serviceKey);
 
-    let forceRefresh = false;
-    if (req.method === 'POST') {
-      try {
-        const body = await req.json();
-        forceRefresh = Boolean(body?.force);
-      } catch {
-        // Ignore empty body
-      }
-    }
-
-    // Check cache first
+    // Check cache first (enforced 20-minute TTL; clients cannot bypass)
     const { data: cachedRow } = await supabaseAdmin
       .from('news_cache')
       .select('payload, fetched_at')
       .eq('id', 'market_pulse')
       .maybeSingle();
 
-    if (!forceRefresh && cachedRow?.fetched_at && cachedRow?.payload) {
+    if (cachedRow?.fetched_at && cachedRow?.payload) {
       const ageMs = Date.now() - new Date(cachedRow.fetched_at).getTime();
       if (Number.isFinite(ageMs) && ageMs < CACHE_TTL_MS) {
         return new Response(JSON.stringify(cachedRow.payload), {

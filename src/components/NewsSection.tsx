@@ -55,6 +55,17 @@ function getSentimentBadge(item: NewsItem) {
   };
 }
 
+function formatEventTimeToIst(timeLabel: string): string {
+  const match = /^(\d{1,2}):(\d{2})\s*EST$/i.exec(timeLabel.trim());
+  if (!match) return timeLabel;
+  const estHours = Number(match[1]);
+  const estMinutes = Number(match[2]);
+  const totalMinutes = (estHours * 60 + estMinutes + 10 * 60 + 30) % (24 * 60);
+  const istHours = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const istMinutes = String(totalMinutes % 60).padStart(2, '0');
+  return `${istHours}:${istMinutes} IST`;
+}
+
 export function NewsSection({
   trades,
   newsPayload,
@@ -152,53 +163,45 @@ export function NewsSection({
   return (
     <section className="space-y-3">
       {/* Top Strip: Market Mood, Last Updated, Refresh */}
-      <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="pb-2.5 border-b border-[#E0E3EB] dark:border-[#2A2E39] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Newspaper className="h-4 w-4 text-[#089981] dark:text-[#26A69A]" />
-            <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-              Market Pulse
-            </h2>
-          </div>
-
-          <span
-            className={`inline-flex items-center rounded border px-2.5 py-0.5 text-xs font-semibold ${moodBadge.classes}`}
-          >
-            {moodBadge.label}
-          </span>
+          <h2 className="text-[15px] font-semibold tracking-tight text-[#131722] dark:text-[#F1F2F4]">
+            Market Headlines
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <span className="text-xs text-[#787B86] tabular-nums">
-            Updated: <strong className="text-[#131722] dark:text-[#D1D4DC]">{lastUpdated}</strong>
+            Updated {lastUpdated}
           </span>
           <button
             type="button"
             disabled={loading}
             onClick={() => onRefresh(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] hover:bg-[#F8F9FD] dark:hover:bg-[#2A2E39] disabled:opacity-50 px-3 py-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] transition-colors"
+            title="Refresh"
+            aria-label="Refresh market news"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#787B86] hover:text-[#131722] dark:hover:text-[#F1F2F4] hover:bg-[#F0F3FA] dark:hover:bg-[#2A2E39] disabled:opacity-50 transition-colors"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.5} />
           </button>
         </div>
       </div>
 
       {/* High-Impact Economic Calendar Mini-Strip */}
       {newsPayload?.economic_calendar && newsPayload.economic_calendar.length > 0 && (
-        <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg px-4 py-2.5 flex items-center gap-3 overflow-x-auto">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#787B86] shrink-0">
-            <Calendar className="h-3.5 w-3.5 text-[#2962FF]" />
-            <span>Macro Calendar</span>
+        <div className="bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-4 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#787B86]">
+            <Calendar className="h-4 w-4 text-[#2962FF]" />
+            <span>Macro Calendar (IST)</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {newsPayload.economic_calendar.map((ev) => (
               <div
                 key={ev.id}
-                className="shrink-0 inline-flex items-center gap-2 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-2.5 py-1 text-xs"
+                className="inline-flex items-center gap-2.5 rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] px-3.5 py-2 text-[13px]"
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2.5 w-2.5 rounded-full shrink-0 ${
                     ev.impact === 'high' ? 'bg-[#F23645]' : 'bg-[#F59E0B]'
                   }`}
                 />
@@ -206,8 +209,8 @@ export function NewsSection({
                   {ev.currency}
                 </span>
                 <span className="text-[#787B86]">{ev.title}</span>
-                <span className="text-[11px] font-medium text-[#2962FF] dark:text-[#5B8DEF] tabular-nums">
-                  {ev.time_label}
+                <span className="text-xs font-semibold text-[#2962FF] dark:text-[#5B8DEF] tabular-nums">
+                  {formatEventTimeToIst(ev.time_label)}
                 </span>
               </div>
             ))}
@@ -275,7 +278,7 @@ export function NewsSection({
                   : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
               }`}
             >
-              All ({allItems.length})
+              All ({Math.min(10, allItems.length)})
             </button>
             <button
               type="button"
@@ -345,7 +348,7 @@ export function NewsSection({
           </div>
         ) : (
           <div className="divide-y divide-[#E0E3EB] dark:divide-[#2A2E39]">
-            {filteredItems.map((item) => {
+            {filteredItems.slice(0, 10).map((item) => {
               const badge = getSentimentBadge(item);
               const leftBorder =
                 item.mood === 'bullish'
