@@ -6,13 +6,10 @@ import {
   Calculator,
   ListOrdered,
   LogOut,
-  Monitor,
-  Moon,
   MoreHorizontal,
   Newspaper,
   Search,
   Settings,
-  Sun,
 } from 'lucide-react';
 import type { ThemePreference } from '../lib/storage';
 import { BrandLogo } from './BrandLogo';
@@ -40,9 +37,7 @@ const NAV_LABELS: Record<NavSection, string> = {
 
 export function TopToolbar({
   activeNav,
-  theme,
   rOnlyMode,
-  onChangeTheme,
   onToggleROnly,
   onSignOut,
 }: TopToolbarProps) {
@@ -130,55 +125,6 @@ export function TopToolbar({
           <span>R-Mode</span>
         </button>
 
-        {/* Grouped Theme & Display Controls */}
-        <div
-          role="group"
-          aria-label="Theme preference"
-          className="hidden sm:inline-flex h-8 items-center rounded-[6px] border border-[#E5E7EB] dark:border-[#252932] bg-[#F3F4F6]/60 dark:bg-[#14171D] p-0.5 ml-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => onChangeTheme('light')}
-            title="Light theme"
-            aria-label="Light theme"
-            className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
-              theme === 'light'
-                ? 'bg-[#FFFFFF] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
-                : 'text-[#747B87] dark:text-[#737B89] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
-            }`}
-          >
-            <Sun className="h-[15px] w-[15px]" strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeTheme('dark')}
-            title="Dark theme"
-            aria-label="Dark theme"
-            className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
-              theme === 'dark'
-                ? 'bg-[#FFFFFF] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
-                : 'text-[#747B87] dark:text-[#737B89] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
-            }`}
-          >
-            <Moon className="h-[15px] w-[15px]" strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeTheme('system')}
-            title="System theme"
-            aria-label="System theme"
-            className={`h-6 w-7 inline-flex items-center justify-center rounded-[4px] transition-colors focus:outline-none ${
-              theme === 'system'
-                ? 'bg-[#FFFFFF] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
-                : 'text-[#747B87] dark:text-[#737B89] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
-            }`}
-          >
-            <Monitor className="h-[15px] w-[15px]" strokeWidth={1.5} />
-          </button>
-        </div>
-
-        <div className="hidden sm:block h-4 w-px bg-[#E5E7EB] dark:bg-[#252932] mx-1 shrink-0" />
-
         <button
           type="button"
           onClick={onSignOut}
@@ -229,31 +175,6 @@ export function TopToolbar({
                   <span className="text-[11px] text-[#20232A] dark:text-[#A5B4FC]">On</span>
                 )}
               </button>
-
-              <div className="sm:hidden border-t border-[#E5E7EB] dark:border-[#252932] my-1.5 pt-1.5 px-3">
-                <div className="text-[11px] font-medium text-[#747B87] dark:text-[#858B96] mb-1.5">
-                  Theme
-                </div>
-                <div className="grid grid-cols-3 gap-1">
-                  {(['light', 'dark', 'system'] as ThemePreference[]).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        onChangeTheme(t);
-                        setMenuOpen(false);
-                      }}
-                      className={`py-1 rounded text-[11.5px] font-medium capitalize border transition-colors ${
-                        theme === t
-                          ? 'border-[#E5E7EB] dark:border-[#252932] bg-[#EEF0F4] dark:bg-[#222834] text-[#20232A] dark:text-[#E8EAF0]'
-                          : 'border-transparent text-[#747B87] dark:text-[#858B96] hover:text-[#20232A] dark:hover:text-[#E8EAF0]'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
 
               <div className="sm:hidden border-t border-[#E5E7EB] dark:border-[#252932] mt-1.5 pt-1.5">
                 <button

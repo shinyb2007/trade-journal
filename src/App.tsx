@@ -11,7 +11,6 @@ import {
   getStoredOnboardingDone,
   getStoredPersona,
   getStoredROnlyMode,
-  getStoredTheme,
   setStoredBlurBalance,
   setStoredCooldownUntil,
   setStoredFeeMode,
@@ -102,32 +101,11 @@ export default function App() {
   const [analyticsTab, setAnalyticsTab] = useState<AnalyticsTab>('overview');
   const [galleryTab, setGalleryTab] = useState<GalleryTab>('hall_of_fame');
 
-  const [theme, setTheme] = useState<ThemePreference>(() => getStoredTheme());
-  const [systemPrefersDark, setSystemPrefersDark] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-color-scheme: dark)').matches
-      : false
-  );
+  const [theme, setTheme] = useState<ThemePreference>('light');
 
   useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
-    setSystemPrefersDark(media.matches);
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
+    document.documentElement.classList.remove('dark');
   }, []);
-
-  const resolvedTheme: 'light' | 'dark' =
-    theme === 'system' ? (systemPrefersDark ? 'dark' : 'light') : theme;
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (resolvedTheme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [resolvedTheme]);
 
   function handleChangeTheme(next: ThemePreference) {
     setTheme(next);
@@ -547,7 +525,7 @@ export default function App() {
                 galleryTab={galleryTab}
                 onChangeGalleryTab={setGalleryTab}
                 onChangeFeeMode={handleChangeFeeMode}
-                resolvedTheme={resolvedTheme}
+                resolvedTheme="light"
                 onSelectTrade={(trade) => setSelectedTrade(trade)}
               />
 

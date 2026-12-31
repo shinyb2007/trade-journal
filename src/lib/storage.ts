@@ -38,13 +38,7 @@ export function setStoredGeminiKey(key: string): void {
 }
 
 export function getStoredTheme(): ThemePreference {
-  try {
-    const v = localStorage.getItem(THEME_STORAGE_KEY);
-    if (v === 'light' || v === 'dark' || v === 'system') return v;
-    return 'system';
-  } catch {
-    return 'system';
-  }
+  return 'light';
 }
 
 export function setStoredTheme(theme: ThemePreference): void {
