@@ -149,6 +149,33 @@
   animation: scanProgress 1.3s ease-in-out infinite;
 }
 
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button,
+a,
+select,
+input,
+textarea {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
 @media print {
   .no-print {
     display: none !important;

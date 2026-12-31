@@ -211,7 +211,10 @@ export function EdgeBreakdownSections({
 
   // 4B. Day x Hour Heatmap
   const heatmapGrid = useMemo(() => {
-    const cellMap = new Map<string, { net: number; count: number }>();
+    const cellMap = new Map<
+      string,
+      { net: number; count: number; lossTotal: number; lossCount: number }
+    >();
     for (const t of trades) {
       const dt = new Date(t.created_at);
       if (Number.isNaN(dt.getTime())) continue;
@@ -220,17 +223,36 @@ export function EdgeBreakdownSections({
       const dayLabel = DAYS[jsDay - 1];
       const bucket = Math.floor(dt.getHours() / 3) * 3;
       const key = `${dayLabel}-${bucket}`;
-      const v = getMetric(t) ?? 0;
-      const prev = cellMap.get(key) ?? { net: 0, count: 0 };
+      const rawV = getMetric(t) ?? 0;
+      const v = t.status === 'loss' && rawV > 0 ? -Math.abs(rawV) : rawV;
+      const prev = cellMap.get(key) ?? { net: 0, count: 0, lossTotal: 0, lossCount: 0 };
       prev.net += v;
       prev.count += 1;
+      if (t.status === 'loss' || v < 0) {
+        prev.lossCount += 1;
+        prev.lossTotal += -Math.abs(v);
+      }
       cellMap.set(key, prev);
     }
     const maxAbs = Math.max(
       1,
       ...Array.from(cellMap.values()).map((c) => Math.abs(c.net))
     );
-    return { cellMap, maxAbs };
+    const worstSlots = Array.from(cellMap.entries())
+      .filter(([, c]) => c.lossCount > 0)
+      .map(([key, c]) => {
+        const [day, hourStr] = key.split('-');
+        return {
+          key,
+          day,
+          hour: `${hourStr.padStart(2, '0')}:00`,
+          net: c.lossTotal < 0 ? c.lossTotal : c.net,
+          count: c.lossCount,
+        };
+      })
+      .sort((a, b) => a.net - b.net)
+      .slice(0, 6);
+    return { cellMap, maxAbs, worstSlots };
   }, [trades, unit, feeMode]);
 
   // 5A. R-Multiple Distribution
@@ -457,6 +479,37 @@ export function EdgeBreakdownSections({
                   stroke="#EF4444"
                   strokeWidth={1.75}
                   fill="url(#ddFill)"
+                  isAnimationActive={true}
+                  animationDuration={700}
+                  animationEasing="ease-out"
+                  dot={(props: { cx?: number; cy?: number; index?: number }) => {
+                    if (
+                      props.cx == null ||
+                      props.cy == null ||
+                      props.index !== drawdownSeries.length - 1
+                    ) {
+                      return <g key={`dd-empty-${props.index}`} />;
+                    }
+                    return (
+                      <g key="live-dd-dot">
+                        <circle cx={props.cx} cy={props.cy} r={4} fill="#EF4444" opacity={0.35}>
+                          <animate
+                            attributeName="r"
+                            values="4;11;4"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                          <animate
+                            attributeName="opacity"
+                            values="0.45;0;0.45"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                        </circle>
+                        <circle cx={props.cx} cy={props.cy} r={3.5} fill="#EF4444" stroke="#FFFFFF" strokeWidth={1.5} />
+                      </g>
+                    );
+                  }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -591,7 +644,13 @@ export function EdgeBreakdownSections({
                     }}
                     formatter={(v: unknown) => [formatMetric(Number(v)), 'Net']}
                   />
-                  <Bar dataKey="net" radius={[0, 4, 4, 0]}>
+                  <Bar
+                    dataKey="net"
+                    radius={[0, 4, 4, 0]}
+                    isAnimationActive={true}
+                    animationDuration={600}
+                    animationEasing="ease-out"
+                  >
                     {instrumentData.map((entry, idx) => (
                       <Cell key={idx} fill={entry.net >= 0 ? '#10B981' : '#EF4444'} />
                     ))}
@@ -711,6 +770,49 @@ export function EdgeBreakdownSections({
             ))}
           </div>
         </div>
+      </div>
+
+      {/* 4B. Separate Worst / Red Days & Hours Card */}
+      <div className={`${CARD_SURFACE} p-5`}>
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-sm font-semibold text-[#111827] dark:text-[#F4F4F5]">
+              Worst Days &amp; Hours
+            </h3>
+            <InfoHint
+              shows="The weekdays and 3-hour windows where you lost the most money."
+              doesnt="Mean you can never trade then—just be extra selective."
+            />
+          </div>
+          <span className="text-xs text-[#6B7280] dark:text-[#8E929C] tabular-nums">
+            {heatmapGrid.worstSlots.length} red {heatmapGrid.worstSlots.length === 1 ? 'window' : 'windows'}
+          </span>
+        </div>
+
+        {heatmapGrid.worstSlots.length === 0 ? (
+          <EmptyCard text="No losing day/hour windows yet." />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {heatmapGrid.worstSlots.map((slot) => (
+              <div
+                key={slot.key}
+                className="rounded-lg border border-rose-500/25 bg-rose-500/[0.05] px-3.5 py-2.5 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div className="text-xs font-semibold text-[#111827] dark:text-[#F4F4F5]">
+                    {slot.day} · {slot.hour}
+                  </div>
+                  <div className="text-[11px] text-[#6B7280] dark:text-[#8E929C] tabular-nums">
+                    {slot.count} {slot.count === 1 ? 'loss' : 'losses'}
+                  </div>
+                </div>
+                <div className="text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                  {formatMetric(slot.net)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 5. Execution & Discipline */}

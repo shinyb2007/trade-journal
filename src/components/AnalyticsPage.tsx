@@ -389,6 +389,38 @@ export function AnalyticsPage({
                   stroke="#9CA3AF"
                   strokeWidth={1.75}
                   fill="url(#monochromeEq)"
+                  isAnimationActive={true}
+                  animationDuration={700}
+                  animationEasing="ease-out"
+                  dot={(props: { cx?: number; cy?: number; index?: number }) => {
+                    if (
+                      props.cx == null ||
+                      props.cy == null ||
+                      props.index !== equityData.length - 1
+                    ) {
+                      return <g key={`empty-${props.index}`} />;
+                    }
+                    const color = stats.totalPnl >= 0 ? '#10B981' : '#EF4444';
+                    return (
+                      <g key="live-eq-dot">
+                        <circle cx={props.cx} cy={props.cy} r={5} fill={color} opacity={0.35}>
+                          <animate
+                            attributeName="r"
+                            values="4;12;4"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                          <animate
+                            attributeName="opacity"
+                            values="0.45;0;0.45"
+                            dur="2.4s"
+                            repeatCount="indefinite"
+                          />
+                        </circle>
+                        <circle cx={props.cx} cy={props.cy} r={3.5} fill={color} stroke="#FFFFFF" strokeWidth={1.5} />
+                      </g>
+                    );
+                  }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -564,7 +596,13 @@ export function AnalyticsPage({
                     }}
                     formatter={(val: unknown) => [maskMoney(Number(val)), 'PnL']}
                   />
-                  <Bar dataKey="pnl" radius={[4, 4, 0, 0]}>
+                  <Bar
+                    dataKey="pnl"
+                    radius={[4, 4, 0, 0]}
+                    isAnimationActive={true}
+                    animationDuration={600}
+                    animationEasing="ease-out"
+                  >
                     {periodBarData.map((entry, idx) => (
                       <Cell
                         key={idx}

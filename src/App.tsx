@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import Lenis from 'lenis';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { SUPABASE_URL, isSupabaseConfigured, supabase } from './lib/supabase';
 import {
@@ -105,6 +106,27 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.remove('dark');
+  }, []);
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      prevent: (node) => Boolean(node.closest('[role="dialog"]')),
+    });
+
+    let rafId = 0;
+    function raf(time: number) {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    }
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
   }, []);
 
   function handleChangeTheme(next: ThemePreference) {
@@ -437,7 +459,7 @@ export default function App() {
       />
 
       <div className="print-container lg:pl-48 pb-16 lg:pb-0">
-        <main className="mx-auto max-w-[1440px] p-4 sm:p-6 space-y-6">
+        <main key={activeNav} className="mx-auto max-w-[1440px] p-4 sm:p-6 space-y-6 animate-fade-in">
           <CoolingOffBanner
             cooldownUntil={cooldownUntil}
             onReset={startCooldown}
