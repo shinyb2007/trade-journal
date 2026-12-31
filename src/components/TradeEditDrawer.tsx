@@ -45,10 +45,12 @@ interface TradeEditDrawerProps {
 }
 
 const REVIEW_REASON_LABELS: Record<string, string> = {
+  no_tool: 'No position tool detected on chart',
   ticker_missing: 'Ticker symbol is missing',
   timeframe_invalid: 'Timeframe could not be detected',
   timeframe_missing: 'Timeframe is missing',
   date_missing: 'Trade date is missing',
+  price_missing: 'Price levels are missing',
   entry_missing: 'Entry price is missing',
   stop_loss_missing: 'Stop loss is missing',
   take_profit_missing: 'Take profit is missing',

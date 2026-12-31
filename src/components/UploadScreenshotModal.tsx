@@ -51,6 +51,24 @@ const PRE_SAVE_OUTCOMES: { value: Exclude<TradeStatus, 'unset'>; label: string }
   { value: 'breakeven', label: 'Breakeven' },
 ];
 
+const REVIEW_REASON_LABELS: Record<string, string> = {
+  no_tool: 'No position tool detected on chart',
+  ticker_missing: 'Ticker missing',
+  timeframe_invalid: 'Timeframe unclear',
+  timeframe_missing: 'Timeframe missing',
+  date_missing: 'Date missing',
+  price_missing: 'Price levels missing',
+  entry_missing: 'Entry missing',
+  stop_loss_missing: 'Stop loss missing',
+  take_profit_missing: 'Take profit missing',
+};
+
+function formatReviewReason(reason: string): string {
+  if (REVIEW_REASON_LABELS[reason]) return REVIEW_REASON_LABELS[reason];
+  const cleaned = reason.replace(/_/g, ' ').trim();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 export function UploadScreenshotModal({
   isOpen,
   accessToken,
@@ -773,8 +791,8 @@ export function UploadScreenshotModal({
 
               {result.needs_review && result.review_reasons.length > 0 && (
                 <div className="rounded-md border border-[#F59E0B]/30 bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-3.5 py-2 text-xs text-[#92400E] dark:text-[#FBBF24]">
-                  <span className="font-semibold">Review: </span>
-                  {result.review_reasons.join(' · ')}
+                  <span className="font-semibold">Please check: </span>
+                  {result.review_reasons.map(formatReviewReason).join(' · ')}
                 </div>
               )}
 
