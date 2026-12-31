@@ -297,3 +297,28 @@ export function removeLocalChartImage(tradeId: string): void {
     // Ignore storage errors
   }
 }
+
+const DAILY_AI_UPLOAD_KEY = 'trade_journal_daily_ai_uploads';
+
+export function getDailyAiUploadCount(todayKey: string): number {
+  try {
+    const raw = localStorage.getItem(DAILY_AI_UPLOAD_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw) as { day?: string; count?: number };
+    return parsed.day === todayKey && typeof parsed.count === 'number' ? parsed.count : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function incrementDailyAiUploadCount(todayKey: string): void {
+  try {
+    const current = getDailyAiUploadCount(todayKey);
+    localStorage.setItem(
+      DAILY_AI_UPLOAD_KEY,
+      JSON.stringify({ day: todayKey, count: current + 1 })
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}

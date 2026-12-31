@@ -6,6 +6,7 @@ export default {
     extend: {
       fontFamily: {
         sans: [
+          '"Neue Montreal"',
           'Manrope',
           '-apple-system',
           'BlinkMacSystemFont',

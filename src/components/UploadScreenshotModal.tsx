@@ -13,12 +13,15 @@ import {
 } from 'lucide-react';
 import { computeFileSha256, downscaleImageToBase64, isAcceptedImageFile } from '../lib/image';
 import {
+  getDailyAiUploadCount,
   getStoredGeminiKey,
   getStoredTimeMachineNote,
+  incrementDailyAiUploadCount,
   setLocalChartImage,
   setStoredTimeMachineNote,
   type PersonaId,
 } from '../lib/storage';
+import { toLocalDayKey } from '../lib/analytics';
 import { SUPABASE_URL, isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   EMOTION_PRESETS,
@@ -229,8 +232,24 @@ export function UploadScreenshotModal({
     }
   }
 
+  const hasCustomKey = Boolean(getStoredGeminiKey());
+  const todayKey = toLocalDayKey(new Date());
+  const todayDbScreenshots = recentTrades.filter((t) => {
+    if (!t.image_hash && !t.image_path) return false;
+    return toLocalDayKey(new Date(t.created_at)) === todayKey;
+  }).length;
+  const usedToday = Math.max(getDailyAiUploadCount(todayKey), todayDbScreenshots);
+  const DAILY_FREE_LIMIT = 2;
+  const limitReached = !hasCustomKey && usedToday >= DAILY_FREE_LIMIT;
+
   async function handleAnalyze() {
     if (!imageBase64 || !mimeType || !imageHash) return;
+    if (limitReached) {
+      setError(
+        'Daily limit reached (2/2 free AI screenshots today). Add your own Gemini API key in Settings to upload more.'
+      );
+      return;
+    }
     if (!isSupabaseConfigured || !SUPABASE_URL) {
       setError('Supabase URL is not configured in .env.local.');
       return;
@@ -280,6 +299,9 @@ export function UploadScreenshotModal({
 
       const normalized = normalizeAnalyzeResponse(json);
       setResult(normalized);
+      if (!hasCustomKey) {
+        incrementDailyAiUploadCount(todayKey);
+      }
       onSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to analyze screenshot.');
@@ -468,6 +490,30 @@ export function UploadScreenshotModal({
 
         {/* Body */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
+          {!result && limitReached && (
+            <div className="rounded-lg border border-[#F59E0B]/40 bg-[#FEF3C7] dark:bg-[#F59E0B]/15 px-3.5 py-2.5 text-xs text-[#92400E] dark:text-[#FBBF24] flex items-start gap-2.5">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold">
+                  Daily limit reached ({DAILY_FREE_LIMIT}/{DAILY_FREE_LIMIT} free AI screenshots today)
+                </p>
+                <p className="mt-0.5 leading-relaxed">
+                  Add your own Gemini API key in <strong>Settings</strong> to upload more today, or
+                  use <strong>Manual Entry</strong>.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!result && !limitReached && !hasCustomKey && (
+            <div className="flex items-center justify-between text-[11.5px] text-[#787B86] px-0.5">
+              <span>Free daily AI uploads remaining</span>
+              <span className="font-medium tabular-nums text-[#131722] dark:text-[#D1D4DC]">
+                {Math.max(0, DAILY_FREE_LIMIT - usedToday)} of {DAILY_FREE_LIMIT} left today
+              </span>
+            </div>
+          )}
+
           {/* Step 1: Upload Dropzone / Preview */}
           {!result && (
             <>
@@ -1140,7 +1186,7 @@ export function UploadScreenshotModal({
                 </button>
                 <button
                   type="button"
-                  disabled={!imageBase64 || processingFile || analyzing}
+                  disabled={!imageBase64 || processingFile || analyzing || limitReached}
                   onClick={handleAnalyze}
                   className="inline-flex h-[40px] items-center justify-center gap-2 rounded-[8px] bg-[#2962FF]/90 hover:bg-[#2962FF] active:bg-[#1E53E5] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed px-[18px] text-[14px] font-medium text-white transition-colors"
                 >
