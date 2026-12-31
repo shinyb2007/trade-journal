@@ -112,7 +112,7 @@ export function GallerySection({
             <Skull className="h-4 w-4 text-[#F23645]" />
           )}
           <h2 className="text-sm font-semibold text-[#131722] dark:text-[#D1D4DC]">
-            {activeTab === 'hall_of_fame' ? 'Hall of Fame' : 'Chart Graveyard'}
+            {activeTab === 'hall_of_fame' ? 'Winning Trades' : 'Losing Trades'}
           </h2>
         </div>
 
@@ -126,7 +126,7 @@ export function GallerySection({
                 : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
             }`}
           >
-            Hall of Fame
+            Winning Trades
           </button>
           <button
             type="button"
@@ -137,7 +137,7 @@ export function GallerySection({
                 : 'text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
             }`}
           >
-            Chart Graveyard
+            Losing Trades
           </button>
         </div>
       </div>
@@ -145,7 +145,7 @@ export function GallerySection({
       {visibleTrades.length === 0 ? (
         <div className="rounded-md border border-dashed border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] py-8 px-4 text-center text-xs text-[#787B86]">
           {activeTab === 'hall_of_fame'
-            ? 'Log winning trades with "What Went Well" reflections to feature them in your Hall of Fame.'
+            ? 'Log winning trades with "What Went Well" reflections to feature them here.'
             : 'No losses or mistake-tagged trades in the graveyard yet.'}
         </div>
       ) : (

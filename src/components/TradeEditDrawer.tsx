@@ -13,9 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { downscaleImageToBase64 } from '../lib/image';
 import {
+  getLocalChartImage,
   getStoredTimeMachineNote,
   removeLocalChartImage,
+  setLocalChartImage,
   setStoredTimeMachineNote,
 } from '../lib/storage';
 import {
@@ -190,7 +193,10 @@ export function TradeEditDrawer({
 
     async function loadUrls() {
       if (!trade) return;
-      if (trade.image_path) {
+      const localImg = getLocalChartImage(trade.id);
+      if (localImg) {
+        if (active) setBeforeUrl(localImg);
+      } else if (trade.image_path) {
         const { data } = await supabase.storage
           .from('screenshots')
           .createSignedUrl(trade.image_path, 3600);
@@ -755,6 +761,59 @@ export function TradeEditDrawer({
                 <InfoCell label="R:R" value={formatRatio(trade.risk_reward)} />
                 <InfoCell label="Move %" value={formatPercent(trade.move_pct)} />
               </div>
+            </div>
+
+            {/* Chart Screenshot (saved locally) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
+                  Chart Screenshot{' '}
+                  <span className="normal-case font-normal text-[#787B86]/80">
+                    (saved locally in this browser)
+                  </span>
+                </h3>
+                {beforeUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeLocalChartImage(trade.id);
+                      setBeforeUrl(null);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#787B86] hover:text-[#F23645] transition-colors"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+
+              {!beforeUrl && !afterUrl && (
+                <label className="flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] hover:bg-[#F0F3FA] dark:hover:bg-[#1E222D] py-6 px-4 text-xs text-[#787B86] cursor-pointer transition-colors">
+                  <ImagePlus className="h-5 w-5 text-[#787B86]" strokeWidth={1.5} />
+                  <span className="font-medium text-[#131722] dark:text-[#D1D4DC]">
+                    Add chart image
+                  </span>
+                  <span className="text-[11px] text-[#787B86]">
+                    PNG, JPG, or WebP · Stored locally on this device
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const scaled = await downscaleImageToBase64(file, 900);
+                        setLocalChartImage(trade.id, scaled.previewUrl);
+                        setBeforeUrl(scaled.previewUrl);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to load image.');
+                      }
+                    }}
+                  />
+                </label>
+              )}
             </div>
 
             {/* Before / After Screenshot Comparison Slider */}

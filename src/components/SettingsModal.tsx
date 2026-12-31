@@ -1,15 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck, Sparkles, Trash2, User, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Trash2, User, X } from 'lucide-react';
 import {
   getStoredDisplayName,
   getStoredGeminiKey,
-  getStoredPersona,
   setStoredDisplayName,
   setStoredGeminiKey,
-  setStoredPersona,
   type PersonaId,
 } from '../lib/storage';
-import { PERSONAS } from '../lib/personas';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -20,18 +17,15 @@ interface SettingsModalProps {
   onReplayTour: () => void;
 }
 
-const PERSONA_IDS: PersonaId[] = ['zen_monk', 'strict_coach', 'brutal_roaster'];
-
 export function SettingsModal({
   isOpen,
   onClose,
   onKeyChanged,
   onDisplayNameChanged,
-  onPersonaChanged,
+  onPersonaChanged: _onPersonaChanged,
   onReplayTour,
 }: SettingsModalProps) {
   const [displayName, setDisplayName] = useState('');
-  const [persona, setPersona] = useState<PersonaId>('strict_coach');
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -39,7 +33,6 @@ export function SettingsModal({
   useEffect(() => {
     if (isOpen) {
       setDisplayName(getStoredDisplayName());
-      setPersona(getStoredPersona());
       setApiKey(getStoredGeminiKey());
       setShowKey(false);
       setSavedNotice(false);
@@ -51,10 +44,8 @@ export function SettingsModal({
   function handleSave(e: FormEvent) {
     e.preventDefault();
     setStoredDisplayName(displayName);
-    setStoredPersona(persona);
     setStoredGeminiKey(apiKey);
     onDisplayNameChanged(displayName.trim());
-    onPersonaChanged(persona);
     onKeyChanged(Boolean(apiKey.trim()));
     setSavedNotice(true);
     setTimeout(() => {
@@ -99,7 +90,7 @@ export function SettingsModal({
               htmlFor="display-name-input"
               className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5"
             >
-              Display Name (Optional)
+              Your name
             </label>
             <div className="relative">
               <User className="h-4 w-4 text-[#787B86] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -115,42 +106,13 @@ export function SettingsModal({
             </div>
           </div>
 
-          {/* 3-Way Alter Ego Selector */}
-          <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-[#089981] dark:text-[#26A69A]" />
-              <span>Alter Ego Mode</span>
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {PERSONA_IDS.map((id) => {
-                const p = PERSONAS[id];
-                const active = persona === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setPersona(id)}
-                    className={`rounded-md border px-2 py-2 text-center transition-colors ${
-                      active
-                        ? 'border-[#089981] bg-[#E6F5F2] text-[#089981] dark:border-[#26A69A] dark:bg-[#26A69A]/15 dark:text-[#26A69A]'
-                        : 'border-[#E0E3EB] dark:border-[#2A2E39] bg-white dark:bg-[#131722] text-[#787B86] hover:text-[#131722] dark:hover:text-[#D1D4DC]'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold">{p.label}</div>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-1.5 text-[11px] text-[#787B86]">{PERSONAS[persona].tagline}</p>
-          </div>
-
-          {/* BYOK Gemini API Key */}
+          {/* Personal Gemini API Key */}
           <div>
             <label
               htmlFor="gemini-byok-input"
               className="block text-xs font-medium text-[#131722] dark:text-[#D1D4DC] mb-1.5"
             >
-              Bring Your Own Gemini API Key (Optional)
+              Personal Gemini API key <span className="text-[#787B86] font-normal">(optional)</span>
             </label>
             <div className="relative">
               <input
@@ -174,21 +136,9 @@ export function SettingsModal({
             </div>
           </div>
 
-          <div className="rounded-md border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#131722] p-3 text-xs text-[#787B86] flex items-start gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#089981] dark:text-[#26A69A] shrink-0 mt-0.5" />
-            <p className="leading-relaxed">
-              Your settings are stored{' '}
-              <span className="text-[#131722] dark:text-[#D1D4DC] font-medium">only</span> in this
-              browser&apos;s <code className="font-mono text-[#131722] dark:text-[#D1D4DC]">localStorage</code>{' '}
-              and are never written to the Supabase database. When set, your API key is sent in the{' '}
-              <code className="font-mono text-[#131722] dark:text-[#D1D4DC]">x-gemini-key</code>{' '}
-              header during screenshot analysis.
-            </p>
-          </div>
-
           {savedNotice && (
             <p className="text-xs text-[#089981] dark:text-[#26A69A] font-medium">
-              Saved to localStorage.
+              Settings saved.
             </p>
           )}
 
@@ -212,7 +162,7 @@ export function SettingsModal({
                 }}
                 className="text-xs font-medium text-[#2962FF] hover:underline"
               >
-                Replay Tour
+                Take the tour again
               </button>
             </div>
 

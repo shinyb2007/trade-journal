@@ -23,8 +23,8 @@ import {
   FlipHorizontal2,
   LayoutGrid,
   Printer,
-  ShieldCheck,
   Sparkles,
+  TrendingUp,
   Swords,
 } from 'lucide-react';
 import type { DailyLog, Trade } from '../types/trade';
@@ -158,9 +158,6 @@ export function AnalyticsSection({
   const {
     equityData,
     netPnl,
-    disciplinedPnl,
-    ruleLeak,
-    violationCount,
     winRate,
     closedCount,
   } = useMemo(() => {
@@ -751,11 +748,13 @@ export function AnalyticsSection({
             <div className="xl:col-span-4 bg-white dark:bg-[#1E222D] border border-[#E0E3EB] dark:border-[#2A2E39] rounded-lg p-5 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-[#787B86]">
-                  Rule Violation Leak
+                  Avg Profit per Trade
                 </span>
-                <ShieldCheck
+                <TrendingUp
                   className={`h-4 w-4 ${
-                    ruleLeak < 0 ? 'text-[#F23645]' : 'text-[#089981] dark:text-[#26A69A]'
+                    closedCount > 0 && netPnl < 0
+                      ? 'text-[#F23645]'
+                      : 'text-[#089981] dark:text-[#26A69A]'
                   }`}
                 />
               </div>
@@ -765,20 +764,21 @@ export function AnalyticsSection({
                   className={`text-2xl font-semibold tabular-nums ${blurClass} ${
                     closedCount === 0
                       ? 'text-[#131722] dark:text-[#D1D4DC]'
-                      : ruleLeak < 0
+                      : netPnl < 0
                         ? 'text-[#F23645]'
                         : 'text-[#089981] dark:text-[#26A69A]'
                   }`}
                 >
-                  {closedCount > 0 ? formatCurrency(ruleLeak) : '—'}
+                  {closedCount > 0 ? formatCurrency(netPnl / closedCount) : '—'}
                 </span>
                 <span className="text-xs text-[#787B86] tabular-nums">
-                  {violationCount} rule-breaking {violationCount === 1 ? 'trade' : 'trades'}
+                  {closedCount} closed {closedCount === 1 ? 'trade' : 'trades'}
                 </span>
               </div>
 
               <p className="mt-1.5 text-[11px] text-[#787B86]">
-                Actual PnL minus Disciplined PnL (<span className={blurClass}>{formatCurrency(disciplinedPnl)}</span>)
+                Total P&amp;L (<span className={blurClass}>{formatCurrency(netPnl)}</span>) across your{' '}
+                {winRate !== null ? winRate.toFixed(0) : '0'}% win rate
               </p>
             </div>
           </div>
